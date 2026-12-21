@@ -724,6 +724,14 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   let booksToken = 0;
 
   const $ = (id) => document.getElementById(id);
+  /* production (core Signup signupUtils): required, with or without https:// and www., at most 255 characters */
+  function firmWebsiteProblem(v) {
+    v = (v || '').trim();
+    if (!v) return 'Required';
+    if (v.length > 255) return 'Use at most 255 characters';
+    if (!/^(https?:\/\/)?(www\.)?[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}(\/\S*)?$/i.test(v)) return 'Enter a valid website, like yourfirm.com';
+    return '';
+  }
   function fieldError(input, msg) {
     if (!input) return;
     input.classList.add('error');
@@ -1171,7 +1179,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
           <h1 class="text-h1">Set up your accounting firm</h1>
           <p class="text-body1">This creates your firm in Synder. You'll be its admin: you add clients and invite colleagues.</p>
           <div class="form-field"><label class="form-label form-label-required" for="suFirm">Firm name</label><input class="input" id="suFirm" autocomplete="organization" value="${esc(ob.firmName || 'Northwind Bookkeeping')}" /></div>
-          <div class="form-field"><label class="form-label" for="suSite">Firm website</label><input class="input" id="suSite" type="url" autocomplete="url" placeholder="https://..." value="${esc(ob.firmSite || '')}" /></div>
+          <div class="form-field"><label class="form-label form-label-required" for="suSite">Firm website</label><input class="input" id="suSite" inputmode="url" autocapitalize="none" spellcheck="false" autocomplete="url" placeholder="yourfirm.com" value="${esc(ob.firmSite || 'northwindbookkeeping.com')}" /></div>
           <div class="form-field"><label class="form-label form-label-required" for="suName">Your name</label><input class="input" id="suName" autocomplete="name" value="${esc(ob.userName || 'Ada North')}" /></div>
           <div class="form-field"><label class="form-label form-label-required" for="suEmail">Work email</label><input class="input" id="suEmail" type="email" autocomplete="email" value="${esc(ob.userEmail || 'ada@northwindbookkeeping.com')}" /></div>
           <div class="form-field"><label class="form-label form-label-required" for="suPass">Password</label><input class="input" id="suPass" type="password" autocomplete="new-password" value="${esc(ob.demoPass || 'Bookkeeping1')}" /></div>
@@ -1386,6 +1394,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       if (!pass || !pass.value) { fieldError(pass, 'Required'); bad = true; }
       else if (pass.value.length < 8) { fieldError(pass, 'Use at least 8 characters'); bad = true; }
       if (!firm || !firm.value.trim()) { fieldError(firm, 'Required'); bad = true; }
+      const site = $('suSite'); fieldClear(site);
+      const siteErr = site ? firmWebsiteProblem(site.value) : '';
+      if (siteErr) { fieldError(site, siteErr); bad = true; }
       const terms = $('suTerms'), termsErr = $('suTermsErr');
       if (terms && !terms.checked) { termsErr.hidden = false; bad = true; } else if (termsErr) termsErr.hidden = true;
       if (bad) return;
@@ -4140,7 +4151,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       <div class="box box--white fq-overlay-card">
         <h1 class="text-h1" id="fqTitle">Info about your practice</h1>
         <p class="text-body1 text-secondary">We'll use your answers to set Synder up for your firm.</p>
-        <div class="fq-firm"><div class="form-field"><label class="form-label form-label-required" for="fqFirmName">Firm name</label><input class="input" id="fqFirmName" autocomplete="organization" value="${esc(ob.firmName || '')}" /><p class="form-error-msg" hidden>Required</p></div><div class="form-field"><label class="form-label" for="fqFirmSite">Firm website</label><input class="input" id="fqFirmSite" type="url" placeholder="https://..." value="${esc(ob.firmSite || '')}" /></div></div>
+        <div class="fq-firm"><div class="form-field"><label class="form-label form-label-required" for="fqFirmName">Firm name</label><input class="input" id="fqFirmName" autocomplete="organization" value="${esc(ob.firmName || '')}" /><p class="form-error-msg" hidden>Required</p></div><div class="form-field"><label class="form-label form-label-required" for="fqFirmSite">Firm website</label><input class="input" id="fqFirmSite" inputmode="url" autocapitalize="none" spellcheck="false" autocomplete="url" placeholder="yourfirm.com" value="${esc(ob.firmSite || '')}" /><p class="form-error-msg" hidden>Required</p></div></div>
         ${firmQuestionsForm()}
         <div class="fq-overlay-foot"><button type="button" class="btn" id="fqOverlaySave">Continue</button></div>
       </div>`;
@@ -4158,6 +4169,8 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       let firmBad = false;
       const fn = el.querySelector('#fqFirmName');
       if (fn) { firmBad = !fn.value.trim(); fn.classList.toggle('input--error', firmBad); fn.parentElement.querySelector('.form-error-msg').hidden = !firmBad; }
+      const fw = el.querySelector('#fqFirmSite');
+      if (fw) { const prob = firmWebsiteProblem(fw.value); const em = fw.parentElement.querySelector('.form-error-msg'); em.textContent = prob || 'Required'; em.hidden = !prob; fw.classList.toggle('input--error', !!prob); if (prob) firmBad = true; }
       const qOk = saveFirmQuestions(el);
       if (firmBad && ob.fqDone) { ob.fqDone = false; saveOb(); }
       if (firmBad || !qOk) { const bad = el.querySelector('.form-error-msg:not([hidden])'); if (bad) (bad.closest('.form-field') || bad).scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
