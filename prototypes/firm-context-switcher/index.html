@@ -4286,7 +4286,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     return 'ok';
   }
   /* Clients table follows production FirmPortal (Client name / Status / Actions), as in the Clients page prototype (Dec 16).
-     Connected: name is a link to the client's Synder dashboard, action View in Synder; row click opens Client details.
+     Connected: name is a link to the client's Synder dashboard, action Open in Synder (FirmPortal ClientsTableActionsCell: outlined link, same tab); row click opens Client details.
      Not connected / onboarding: Connect. Remove client in the ⋯ menu only before onboarding starts. */
   function fpStatus(c) {
     const state = onboardingState(c);
@@ -4320,7 +4320,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
         ? `<a class="link" href="#client/${c.id}" data-goto="${c.id}">${esc(c.name)}</a>`
         : `<span class="text-body2">${esc(c.name)}</span>`;
       const action = connected
-        ? `<a class="btn-outlined" href="#client/${c.id}" data-goto="${c.id}">View in Synder</a>`
+        ? `<a class="btn-outlined" href="#client/${c.id}" data-goto="${c.id}">Open in Synder</a>`
         : `<button type="button" class="btn-outlined" data-connect="${c.id}">Connect</button>`;
       const dots = k === 'not' ? `<div class="row-menu"><button type="button" class="btn-icon btn-dots" data-menu="${c.id}" aria-label="Actions for ${esc(c.name)}"><span class="material-icons">more_horiz</span></button><div class="dropdown-menu" id="rowmenu-${c.id}"><button type="button" class="dropdown-item" data-remove-client="${c.id}">Remove client</button></div></div>` : '';
       return `<tr${connected ? ` class="row-clickable" data-row="${c.id}" tabindex="0"` : ''}>
