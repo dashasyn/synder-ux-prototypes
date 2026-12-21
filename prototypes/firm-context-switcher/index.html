@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Firm context switcher — Synder</title>
   <!--
+    Dec 18 2026: new collapsible sidebar (pt-flow look, org button on top, icon rail); client import removed,
+    one Add client flow (standard onboarding); empty state variants A Basic / B Steps / C Intro / D Preview;
+    firm questions at sign-up or as a card after the first connected client (prototype bar switches).
+    Claude edits on v10 (Nov 25 2026), kept small, all on the kit:
+    - Clients: "Add client" is the primary button (existing one-by-one flow); Import moved to a secondary menu; page description added.
+    - Clients: Pre-assessment column only when a client can use it. (Tabs postponed to a later iteration.)
+    - Health checks cell says why a check can't run and leads with "N issues found".
+    - Sidebar Clients count = clients needing attention (red), not the total.
+    - Sidebar, switcher and Open in Synder are real links (Cmd/Ctrl+click opens a new tab). Client details: Open in Synder is outlined so Close <month> is the one primary.
+    - Migrated firms: welcome explains where things are; banner asks to add the rest of the clients.
+    - Copy: accounting firm (not practice), licenses, Firm ID hint; client close month moved to Oct 2026; "Run" for checks not run.
+    - Client sidebar matches production nav. Own localStorage keys (fcsc-) so it doesn't share state with v10.
     v4: restructured firm-side Client details (Work/Profile/Billing/Firm colleagues), dev state toggle, pending client page. Deep link: #firm/c3
     Firm context switcher v2 (Ignat, Nov 4 2026): live top bar (Balance, How it works?, bell, help, user menu with My firm on top)
     - One context switcher top-left of the sidebar (replaces firm section + "CLIENT WORKSPACE" org dropdown).
@@ -79,14 +91,110 @@ body {
 .home-points { list-style: none; margin: 0 0 28px; padding: 0; color: #fff; font-size: 18px; line-height: 28px; }
 .home-trial { margin: 12px 0 0; color: rgba(255,255,255,.75); font-size: 14px; line-height: 20px; }
 .home-stat { text-align: center; padding: 12px 24px 56px; font-size: 22px; line-height: 30px; font-weight: 500; }
+
+/* ── Empty state variants + firm questions (Dec 2026) ── */
+.es-steps-wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.es-title{margin:0}
+.box.es-steps{display:block;margin-top:0;padding:0}
+.es-step{display:flex;gap:20px;padding:24px 28px;border-top:1px solid var(--border-default)}
+.es-step:first-child{border-top:none}
+.es-num{width:32px;height:32px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;border:1px solid var(--border-default);color:var(--text-secondary);font-size:14px}
+.es-step.is-on .es-num{background:var(--color-primary);border-color:var(--color-primary);color:#fff}
+.es-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.es-body h3{margin:4px 0 0}
+.es-name{margin-top:12px}
+.es-steps-wrap.es-simple{width:100%;max-width:640px}
+.box.es-simple-box{display:block;margin-top:0;padding:24px}
+.es-simple-box .es-name{margin-top:0}
+.es-name-row{display:flex;gap:12px}
+.es-name-row .input{flex:1}
+.es-hero{display:flex;align-items:center;gap:48px;margin-top:8px;padding:48px 56px;background:#F5F8FD;border:1px solid var(--border-default);border-radius:8px}
+.es-hero-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.es-hero-title{margin:0}
+.es-hero-text p{margin:0;max-width:520px}
+.es-hero-actions{display:flex;gap:12px;margin-top:12px}
+.es-hero-pic{flex:0 0 380px}
+.es-pic-card{background:#fff;border:1px solid var(--border-default);border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:18px}
+.es-pic-row{display:flex;align-items:center;gap:10px}.es-pic-row .text-body2{flex:1}
+.es-pic-flow{display:flex;align-items:center;justify-content:center;gap:10px;padding:16px 0;border-top:1px solid var(--border-default);border-bottom:1px solid var(--border-default)}
+.es-pic-flow img{width:32px;height:32px}
+.es-pic-flow .es-pic-synder{width:auto;height:24px}
+.es-pic-flow .mi{color:var(--color-grey-50)}
+.es-pic-nums{display:flex;gap:12px}
+.es-pic-nums div{flex:1;display:flex;flex-direction:column;gap:2px;border:1px solid var(--border-default);border-radius:8px;padding:10px 12px}
+.es-pic-nums b{font-weight:400;font-size:20px}
+.fq-card{max-width:560px}
+.fq-form{display:flex;flex-direction:column;gap:24px;margin:24px 0 8px}
+.fq-form > .form-field{margin:0}
+.fq-multi{border:none;padding:0;margin:0}
+.fq-checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin-top:4px}
+.fq-checks.fq-cols-3{grid-template-columns:repeat(3,1fr)}
+.fq-checks.fq-cols-1{grid-template-columns:1fr}
+.fq-other{margin-top:8px}
+.fq-other .input{width:100%}
+.fq-hint{margin:-4px 0 4px}
+.modal.fq-modal{width:560px}
+.fq-modal .modal-body{max-height:calc(100vh - 240px);overflow:auto}
+.fq-banner{display:flex;align-items:center;gap:16px;padding:16px 20px}
+.fq-banner p{margin:0}
+.mi.fq-banner-ic{color:var(--color-grey-50);font-size:24px}
 /* ── Product shell ── */
-.p-body { display: flex; min-height: calc(100vh - var(--proto-bar-h) - var(--topbar-height)); }
-.p-side {
-      position: sticky; top: calc(var(--proto-bar-h) + var(--topbar-height));
-      height: calc(100vh - var(--proto-bar-h) - var(--topbar-height));
-      display: flex; flex-direction: column; flex-shrink: 0;
-      background: var(--bg-sidebar);
-    }
+/* ── New sidebar (Dec 2026): look from projects/pt-flow (sidebar-options, option C), collapsible to an icon rail ──
+   Not in the kit yet. Org button on top of the sidebar, rounded items, outlined grey icons, blue selected row. */
+.mi{font-family:'Material Icons Outlined';font-weight:normal;font-style:normal;font-size:20px;line-height:1;display:inline-block;-webkit-font-smoothing:antialiased;font-feature-settings:'liga';text-transform:none;letter-spacing:normal;white-space:nowrap}
+.p-body{display:flex;min-height:calc(100vh - var(--proto-bar-h))}
+.p-col{flex:1;min-width:0;display:flex;flex-direction:column}
+.p-side.sb{--sb-fg:#1A1B24;--sb-ic:#6B778C;--sb-hover:#F2F4F7;--sb-on-bg:#E8F0FD;--sb-on-fg:#0053CC;--sb-border:#E9ECF1;
+  position:sticky;top:var(--proto-bar-h);height:calc(100vh - var(--proto-bar-h));width:240px;flex-shrink:0;
+  display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--sb-border);color:var(--sb-fg);z-index:40;transition:width .15s ease}
+.sb-org{position:relative;display:flex;align-items:center;gap:10px;margin:12px 10px 8px;padding:8px;border-radius:8px;cursor:pointer;font-size:14px;color:var(--sb-fg);width:calc(100% - 20px);box-sizing:border-box}
+.sb-org:hover,.sb-org[aria-expanded="true"]{background:var(--sb-hover)}
+.sb-org:focus-visible{outline:2px solid #0053CC;outline-offset:-2px}
+.sb-org .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-org .sb-org-chev{color:var(--sb-ic)}
+.av{width:28px;height:28px;border-radius:7px;flex-shrink:0;color:#fff;background:#0053CC;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1}
+.sb-scroll{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:0 10px 10px}
+.sb-sec{display:flex;flex-direction:column;gap:2px}
+.sb-sec.bottom{margin-top:auto;padding-top:16px}
+.sb-item{display:flex;align-items:center;gap:12px;min-height:36px;padding:0 6px 0 10px;border-radius:8px;color:var(--sb-fg);text-decoration:none;cursor:pointer;transition:background .12s;font-size:14px}
+.sb-item:hover{background:var(--sb-hover)}
+.sb-item .mi{color:var(--sb-ic)}
+.sb-item .lb{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-item.on{background:var(--sb-on-bg);color:var(--sb-on-fg)}
+.sb-item.on .mi{color:var(--sb-on-fg)}
+.sb-item:focus{outline:none}.sb-item:focus-visible{outline:2px solid #0053CC;outline-offset:-2px}
+.sb-count{flex-shrink:0;border-radius:10px;padding:0 8px;line-height:20px;font-size:14px;color:var(--color-red);background:var(--color-status-red-bg)}
+/* top bar: white, 56px, collapse toggle on the left */
+.p-col .topbar.topbar--app{position:sticky;top:var(--proto-bar-h);z-index:30;height:56px;min-height:56px;background:#fff;border-bottom:1px solid var(--border-default);padding:0 24px;display:flex;align-items:center;gap:24px}
+.p-col .topbar .bar-left{margin-right:auto}
+.tgl{width:32px;height:32px;border:none;background:none;border-radius:6px;color:var(--sb-ic,#6B778C);cursor:pointer;display:grid;place-items:center}
+.tgl:hover{background:#F2F4F7;color:#1A1B24}
+.tgl:focus-visible{outline:2px solid #0053CC}
+.p-col .topbar .topbar-right{margin-left:0}
+/* switcher popup under the org button */
+#pop.dropdown-menu{position:absolute;top:calc(100% + 4px);left:0;width:320px;padding:0;border-radius:8px;border:1px solid var(--border-default);box-shadow:var(--shadow-menu);background:#fff;z-index:60;overflow:hidden}
+#pop #popSearchWrap{padding:8px;cursor:default}
+#pop #popSearchWrap:hover{background:none}
+#pop .pop-section{display:block;padding:10px 16px 4px;color:var(--text-secondary)}
+#pop #popList{max-height:320px;overflow-y:auto;padding:0 6px 6px}
+#pop #popFirm{padding:0 6px}
+#pop #popFirm:empty{display:none}
+#pop .dropdown-item{border-radius:6px;padding:8px 10px;gap:12px}
+#pop .dropdown-item .av{width:24px;height:24px;border-radius:6px;font-size:12px}
+#pop .dropdown-divider{margin:0}
+#pop #popFoot .dropdown-item{border-radius:0;padding:10px 16px}
+#pop .pop-discount{background:#E8F0FD;border-top:1px solid var(--border-default);padding:14px 16px;border-radius:0}
+/* collapsed: icon rail */
+body.sb-rail .p-side.sb{width:56px}
+body.sb-rail .sb-org{justify-content:center;margin:12px 8px 8px;width:40px;padding:6px 0}
+body.sb-rail .sb-org .nm,body.sb-rail .sb-org .sb-org-chev,body.sb-rail .sb-item .lb,body.sb-rail .sb-count{display:none}
+body.sb-rail .sb-scroll{padding:0 8px 8px}
+body.sb-rail .sb-item{justify-content:center;padding:0}
+body.sb-rail .sb-item.has-count{position:relative}
+body.sb-rail .sb-item.has-count::after{content:"";position:absolute;top:7px;right:7px;width:7px;height:7px;border-radius:50%;background:var(--color-red)}
+
+
+
 .p-side .sidebar { height: 100%; overflow-y: auto; }
 /* Kit sidebar items are anchors. These are buttons, so clear the browser's black outset border and keep only the kit's 1px bottom divider. */
 .p-side button.sidebar-item {
@@ -106,6 +214,12 @@ body {
 .p-side button.sidebar-item:focus,
     .p-side button.sidebar-item:focus-visible { outline: none; }
 .p-main { flex: 1; min-width: 0; padding: var(--space-6) var(--space-8) var(--space-10); }
+/* Claude edits: sidebar items are anchors now; keep the kit look on focus. */
+.p-side a.sidebar-item:focus { outline: none; }
+.p-side a.sidebar-item:focus-visible { outline: 2px solid var(--color-primary); outline-offset: -2px; }
+.p-side .sidebar-item > span.sidebar-count.status { flex: 0 0 auto; margin-left: auto; }
+.dropdown-item[href] { text-decoration: none; color: inherit; }
+.welcome-list { margin: 12px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
 /* Kit menu items have no keyboard-current state. */
 .dropdown-item.kb { background: var(--bg-hover); }
 /* Kit menu is min-width 180 and has no wider size. Nov 17 the switcher menu was 300px. */
@@ -467,17 +581,54 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
 @media (prefers-reduced-motion: reduce) {
       .spark { animation: none !important; display: none !important; }
 }
+.clients-table td .row-actions.fp-actions { justify-content: flex-start; }
+.clients-table th.fp-actions-col, .clients-table td:last-child { text-align: left; }
+.fp-status-col { width: 160px; } .fp-actions-col { width: 1%; white-space: nowrap; }
+.es-csv-alert{background:var(--color-grey-5);color:var(--text-primary);margin:16px 0 0}
+.es-csv-alert > .material-icons{color:var(--text-secondary)}
+.es-body .es-csv-alert{margin-top:16px}
+.es-hero-actions{align-items:center}
+.fq-overlay{position:fixed;inset:var(--proto-bar-h) 0 0 0;z-index:1500;background:var(--color-grey-5);overflow:auto;display:flex;flex-direction:column;align-items:center;padding:24px 32px 40px}
+.fq-overlay-logo{align-self:flex-start;height:32px}
+.fq-overlay-card{width:600px;max-width:100%;margin-top:24px;padding:32px;display:block}
+.fq-overlay-card .text-h1{margin:0 0 4px}
+.fq-overlay-foot{display:flex;justify-content:flex-end;margin-top:24px}
+.es-box-title{margin:0}
+.es-box-sub{margin:4px 0 16px}
+.synder-page-header + .es-steps-wrap,.synder-page-header + .es-hero{margin-top:24px}
+.su-checks{display:flex;flex-direction:column;gap:8px}
+.su-req{color:var(--color-red)}
+.fq-ms{width:100%;display:block}
+.fq-ms .select-ms-menu{width:100%;max-height:280px;overflow:auto}
+.fq-ms .select-ms-option{white-space:normal}
+.fq-ms .select-ms-control.is-error{border-color:var(--color-red)}
+.fq-multi .form-label{display:block}
+.fq-opt{width:100%;border:0;background:none;text-align:left;font:inherit}
+.fq-opt.is-selected{background:var(--color-primary-10)}
+.fq-ms .select-ms-control:focus-visible{outline:none;border-color:var(--color-primary)}
 </style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" />
 </head>
 <body>
   <div class="proto-bar">
-    <span class="brand">Firm context switcher · v10</span>
+    <span class="brand">Firm</span>
     <span class="spacer"></span>
     <div class="seg" id="modeSeg">
       <button data-m="new" type="button">New firm</button>
       <button data-m="existing" type="button">Existing firm</button>
     </div>
-    <span>Client details</span>
+    <span>Empty</span>
+    <div class="seg" id="emptySeg" aria-label="Empty state for a new firm">
+      <button data-empty="B" type="button">Steps</button>
+      <button data-empty="N" type="button">Name only</button>
+      <button data-empty="C" type="button">Intro</button>
+    </div>
+    <span>Questions</span>
+    <div class="seg" id="qSeg" aria-label="Firm questions on first sign-in">
+      <button data-q="overlay" type="button">Show</button>
+      <button data-q="off" type="button">Skip</button>
+    </div>
+    <span>Details</span>
     <div class="seg" id="clientSeg" aria-label="Client details">
       <button data-client="v1" type="button" class="active">Current</button>
       <button data-client="v2" type="button">Improved</button>
@@ -485,14 +636,17 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     <button type="button" class="proto-reset" id="protoReset">Reset</button>
   </div>
 
-  <header class="topbar topbar--app">
-    <div class="topbar-org dropdown" id="ctxTrigger" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" title="Switch (Ctrl/⌘ K)">
-      <span class="sidebar-org-avatar" id="ctxAvatar"></span>
-      <span class="topbar-org-name" id="ctxName"></span>
-      <span class="material-icons">expand_more</span>
+
+
+  <div class="p-body">
+    <aside class="p-side sb">
+    <div class="sb-org dropdown" id="ctxTrigger" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" title="Switch (Ctrl/⌘ K)">
+      <span class="av" id="ctxAvatar"></span>
+      <span class="nm" id="ctxName"></span>
+      <span class="mi sb-org-chev">expand_more</span>
       <div class="dropdown-menu" id="pop" role="dialog" aria-label="Switch firm or organization">
         <div class="dropdown-item" id="popSearchWrap">
-          <input type="search" class="input-search flex-1" id="popSearch" placeholder="Search clients and organizations" autocomplete="off" aria-label="Search clients and organizations" />
+          <input type="search" class="input-search flex-1" id="popSearch" placeholder="Search clients" autocomplete="off" aria-label="Search clients" />
         </div>
         <div id="popFirm"></div>
         <div id="popList"></div>
@@ -500,6 +654,11 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
         <div id="popFoot"></div>
       </div>
     </div>
+      <nav class="sb-scroll" id="nav" aria-label="Main"></nav>
+    </aside>
+    <div class="p-col">
+  <header class="topbar topbar--app">
+    <div class="bar-left"><button type="button" class="tgl" id="sbToggle" aria-label="Collapse menu" title="Collapse menu" aria-expanded="true"><span class="mi">keyboard_double_arrow_left</span></button></div>
     <div class="topbar-right">
       <div class="topbar-balance" id="topBalance"><span>Balance:</span> <b>∞</b></div>
       <a class="topbar-link" data-top="how" role="button">How it works?</a>
@@ -519,12 +678,8 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       </div>
     </div>
   </header>
-
-  <div class="p-body">
-    <aside class="p-side">
-      <nav class="sidebar" id="nav"></nav>
-    </aside>
-    <main class="p-main" id="main"></main>
+      <main class="p-main" id="main"></main>
+    </div>
   </div>
 
   <div class="ob" id="ob"></div>
@@ -556,18 +711,19 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     'firm':   { firm: true,  clients: [], own: [] },
   };
   const FIRM_NAV = [
-    ['clients', 'people', 'Clients'],
+    ['clients', 'group', 'Clients'],
     ['monitoring', 'monitor_heart', 'Monitoring'],
-    ['monthclose', 'event_note', 'Month close'],
-    ['colleagues', 'groups', 'Colleagues'],
+    ['monthclose', 'event_available', 'Month close'],
+    ['colleagues', 'badge', 'Colleagues'],
     ['billing', 'receipt_long', 'Billing and licenses'],
     ['firmsettings', 'settings', 'Firm settings']
   ];
+  /* Claude edit: client sidebar matches production (demo.synderapp.com, Nov 2026). */
   const ORG_NAV = [
-    ['dashboard', 'dashboard', 'Dashboard'], ['mapping', 'account_tree', 'Mapping'],
-    ['summaries', 'summarize', 'Summaries'], ['reconciliation', 'fact_check', 'Reconciliation'],
-    ['products', 'inventory_2', 'Products and services'], ['analytics', 'insights', 'Analytics'],
-    ['revrec', 'timeline', 'Revenue recognition'], ['settings', 'settings', 'Settings']
+    ['dashboard', 'space_dashboard', 'Dashboard'], ['transactions', 'swap_horiz', 'Transactions'],
+    ['smartrules', 'account_tree', 'Smart rules'], ['revrec', 'event_note', 'Revenue recognition'],
+    ['aiworkflows', 'smart_toy', 'AI workflows'], ['aihub', 'hub', 'AI Hub'],
+    ['whatsnew', 'stars', "What's New"], ['settings', 'settings', 'Settings']
   ];
   const TOP_PAGES = {
     how: ['live_help', 'How it works?'], notifications: ['notifications_none', 'Notifications'],
@@ -637,7 +793,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     if (q === 'v1' || q === 'v2') clientVariant = q;
     else {
       try {
-        const saved = localStorage.getItem('fcs-client-variant');
+        const saved = localStorage.getItem('fcsc-client-variant');
         if (saved === 'v1' || saved === 'v2') clientVariant = saved;
       } catch (e) {}
     }
@@ -670,7 +826,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   }
   function loadOb() {
     try {
-      const raw = localStorage.getItem('fcs-ob-v10');
+      const raw = localStorage.getItem('fcsc-ob-v10');
       if (raw) {
         const v = JSON.parse(raw);
         if (v && v.step) {
@@ -685,7 +841,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     } catch (e) {}
     ob = defaultOb();
   }
-  function saveOb() { try { localStorage.setItem('fcs-ob-v10', JSON.stringify(ob)); } catch (e) {} }
+  function saveOb() { try { localStorage.setItem('fcsc-ob-v10', JSON.stringify(ob)); } catch (e) {} }
 
   function isSetup(c) { return !!(c && c.setup); }
   function firmClients() { return sc().clients.filter((c) => !c.pending); }
@@ -701,7 +857,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   }
   function persistDirectory() {
     try {
-      localStorage.setItem('fcs-dir-v10', JSON.stringify({
+      localStorage.setItem('fcsc-dir-v10', JSON.stringify({
         ready: !!(ob && ob.directoryReady),
         name: FIRM.name,
         clients: SCENARIOS.firm.clients
@@ -716,7 +872,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   }
   function restoreDirectory() {
     try {
-      const raw = localStorage.getItem('fcs-dir-v10');
+      const raw = localStorage.getItem('fcsc-dir-v10');
       if (!raw) return;
       const v = JSON.parse(raw);
       if (v && v.ready && Array.isArray(v.clients)) {
@@ -734,7 +890,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       SCENARIOS.firm.clients = [];
       applyOwnOrg();
       FIRM.name = (ob && ob.firmName) || 'Your firm';
-      try { localStorage.removeItem('fcs-dir-v10'); } catch (e) {}
+      try { localStorage.removeItem('fcsc-dir-v10'); } catch (e) {}
       st = { ctx: 'firm', page: 'clients', orgId: null, clientId: null, recent: [] };
       save();
     } else {
@@ -751,7 +907,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     SCENARIOS.firm.clients = [];
     applyOwnOrg();
     FIRM.name = 'Your firm';
-    try { localStorage.removeItem('fcs-dir-v10'); } catch (e) {}
+    try { localStorage.removeItem('fcsc-dir-v10'); } catch (e) {}
     goOnboarding('home');
   }
   function clientFromImport(c) {
@@ -785,11 +941,11 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     return [
       Object.assign({ id: 'e1', name: 'Harbor Coffee Co', company: 'Harbor Coffee Co LLC' }, on('QuickBooks', ['Stripe', 'PayPal', 'Shopify'], [], 'Essential')),
       Object.assign({ id: 'e2', name: 'Tidewater Dental', company: 'Tidewater Dental LLC', syncFails: [
-        { id: 'sy0', integration: 'Stripe', name: 'Stripe payout', amount: 214.40, date: 'Oct 3, 2025', reason: 'The connection timed out.', kind: 'timeout', retry: 'ok' },
-        { id: 'sy1', integration: 'Shopify', name: 'Shopify order', amount: 88, date: 'Oct 18, 2025', reason: 'The amount does not match the books.', kind: 'mismatch' },
-        { id: 'sy2', integration: 'PayPal', name: 'PayPal fee', amount: 40, date: 'Sep 9, 2025', reason: 'The connection timed out.', kind: 'timeout', retry: 'fail' }
+        { id: 'sy0', integration: 'Stripe', name: 'Stripe payout', amount: 214.40, date: 'Oct 3, 2026', reason: 'The connection timed out.', kind: 'timeout', retry: 'ok' },
+        { id: 'sy1', integration: 'Shopify', name: 'Shopify order', amount: 88, date: 'Oct 18, 2026', reason: 'The amount does not match the books.', kind: 'mismatch' },
+        { id: 'sy2', integration: 'PayPal', name: 'PayPal fee', amount: 40, date: 'Sep 9, 2026', reason: 'The connection timed out.', kind: 'timeout', retry: 'fail' }
       ] }, on('QuickBooks', four.slice(), [
-        { key: 'uncategorized', count: 3, amount: 842.15, accounts: 'Uncategorized Expense', equity: 'Opening Balance Equity at zero', source: src('QuickBooks', 'Tidewater Dental LLC'), items: [{ name: 'Office Depot', amount: 214.40, date: 'Oct 3, 2025' }, { name: 'Unknown card', amount: 88.00, date: 'Oct 18, 2025' }, { name: 'Supplies', amount: 539.75, date: 'Sep 22, 2025' }] }
+        { key: 'uncategorized', count: 3, amount: 842.15, accounts: 'Uncategorized Expense', equity: 'Opening Balance Equity at zero', source: src('QuickBooks', 'Tidewater Dental LLC'), items: [{ name: 'Office Depot', amount: 214.40, date: 'Oct 3, 2026' }, { name: 'Unknown card', amount: 88.00, date: 'Oct 18, 2026' }, { name: 'Supplies', amount: 539.75, date: 'Sep 22, 2026' }] }
       ], 'Pro')),
       Object.assign({ id: 'e3', name: 'Northline Outfitters', company: 'Northline Outfitters LLC' }, on('QuickBooks', four.slice(), [], 'Premium')),
       Object.assign({ id: 'e4', name: 'Brightpath Studio' }, off),
@@ -801,7 +957,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       ], 'Pro')),
       Object.assign({ id: 'e8', name: 'Kestrel Analytics', pre: { status: 'done', outcome: 'gap', period: 'Oct 1 - 31, 2026', history: [{ status: 'done', outcome: 'ok', period: 'Sep 1 - 30, 2026' }] } }, off),
       Object.assign({ id: 'e9', name: 'Lumen Dental Lab', company: 'Lumen Dental Lab LLC' }, on('QuickBooks', [], [
-        { key: 'undeposited', unapplied: 24, funds: 0, older: 10, amount: 3207.87, account: 'Undeposited Funds', customers: ['Harbor Dental Group', 'Northside Clinic', 'Oak Family Dentistry'], source: src('QuickBooks', 'Lumen Dental Lab LLC'), items: [{ name: 'Harbor Dental Group', amount: 640.00, date: 'Oct 4, 2025' }, { name: 'Northside Clinic', amount: 1280.50, date: 'Oct 19, 2025' }, { name: 'Oak Family Dentistry', amount: 1287.37, date: 'Sep 12, 2025' }] }
+        { key: 'undeposited', unapplied: 24, funds: 0, older: 10, amount: 3207.87, account: 'Undeposited Funds', customers: ['Harbor Dental Group', 'Northside Clinic', 'Oak Family Dentistry'], source: src('QuickBooks', 'Lumen Dental Lab LLC'), items: [{ name: 'Harbor Dental Group', amount: 640.00, date: 'Oct 4, 2026' }, { name: 'Northside Clinic', amount: 1280.50, date: 'Oct 19, 2026' }, { name: 'Oak Family Dentistry', amount: 1287.37, date: 'Sep 12, 2026' }] }
       ], 'Premium')),
       Object.assign({ id: 'e10', name: 'Fable Coffee Roasters', company: 'Fable Coffee Roasters LLC' }, off),
       Object.assign({ id: 'e11', name: 'Pinecrest Realty', company: 'Pinecrest Realty LLC' }, on('Xero', ['Stripe', 'Shopify'], [
@@ -833,7 +989,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     save(); saveOb(); persistDirectory();
     mode = 'firm';
     document.body.classList.remove('shell-hide');
-    celebrateOnClients = true;
+    celebrateOnClients = fqPlacement !== 'overlay';
     goFirm('clients');
   }
   function enterExisting() {
@@ -958,7 +1114,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       return 'Choose who to add. Everything starts ticked. Untick anyone you no longer work with. These names are client companies from your firm’s own QuickBooks company.';
     }
     if (src === 'xero') {
-      return 'Choose who to add from this sample practice list. Nothing connects to Xero.';
+      return 'Choose who to add from this sample client list. Nothing connects to Xero.';
     }
     return 'Choose who to add. This sample stands in for a CSV, and no file was read.';
   }
@@ -1029,9 +1185,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
           </div>
           <div class="box box--white kit-choice" data-use="practice" tabindex="0">
             <span class="material-icons" aria-hidden="true">business_center</span>
-            <h2 class="text-h2">For practices</h2>
+            <h2 class="text-h2">For accounting firms</h2>
             <p class="text-body1">Accountants and bookkeepers who look after several clients.</p>
-            <button type="button" class="btn">Start as a practice</button>
+            <button type="button" class="btn">Start as an accounting firm</button>
           </div>
         </div>
         </div>`);
@@ -1041,14 +1197,29 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
         <div class="auth-screen">
         <img class="auth-logo" src="synder-logo.svg" alt="Synder" />
         <div class="box box--white auth-card">
-          <h1 class="text-h1">Set up your practice</h1>
+          <h1 class="text-h1">Set up your accounting firm</h1>
           <p class="text-body1">This creates your firm in Synder. You'll be its admin: you add clients and invite colleagues.</p>
           <div class="form-field"><label class="form-label form-label-required" for="suFirm">Firm name</label><input class="input" id="suFirm" autocomplete="organization" value="${esc(ob.firmName || 'Northwind Bookkeeping')}" /></div>
+          <div class="form-field"><label class="form-label" for="suSite">Firm website</label><input class="input" id="suSite" type="url" autocomplete="url" placeholder="https://..." value="${esc(ob.firmSite || '')}" /></div>
           <div class="form-field"><label class="form-label form-label-required" for="suName">Your name</label><input class="input" id="suName" autocomplete="name" value="${esc(ob.userName || 'Ada North')}" /></div>
           <div class="form-field"><label class="form-label form-label-required" for="suEmail">Work email</label><input class="input" id="suEmail" type="email" autocomplete="email" value="${esc(ob.userEmail || 'ada@northwindbookkeeping.com')}" /></div>
           <div class="form-field"><label class="form-label form-label-required" for="suPass">Password</label><input class="input" id="suPass" type="password" autocomplete="new-password" value="${esc(ob.demoPass || 'Bookkeeping1')}" /></div>
+          <div class="form-field su-checks"><label class="checkbox-wrap"><input type="checkbox" id="suTerms" /> <span>I agree to the <a class="link" href="https://synder.com" target="_blank" rel="noopener noreferrer">terms and conditions</a> and the <a class="link" href="https://synder.com" target="_blank" rel="noopener noreferrer">privacy policy</a><span class="su-req"> *</span></span></label><p class="form-error-msg" id="suTermsErr" hidden>Required</p><label class="checkbox-wrap"><input type="checkbox" id="suPromo" /> <span>Receive special promotions and offers</span></label></div>
           <button type="button" class="btn" id="obSignup">Create account</button>
           <p class="auth-foot text-body2">Already have an account? <button type="button" class="link" id="obLogin">Log in</button></p>
+        </div>
+        </div>
+        </div>`);
+    } else if (step === 'firmq') {
+      html = obShell(`
+        <div class="flow-narrow">
+        <div class="auth-screen">
+        <img class="auth-logo" src="synder-logo.svg" alt="Synder" />
+        <div class="box box--white auth-card fq-card">
+          <h1 class="text-h1">Tell us about your firm</h1>
+          <p class="text-body1">So we can set Synder up for firms like yours and offer the right pricing.</p>
+          ${firmQuestionsForm()}
+          <button type="button" class="btn" id="fqSave">Continue</button>
         </div>
         </div>
         </div>`);
@@ -1244,7 +1415,10 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       if (!pass || !pass.value) { fieldError(pass, 'Required'); bad = true; }
       else if (pass.value.length < 8) { fieldError(pass, 'Use at least 8 characters'); bad = true; }
       if (!firm || !firm.value.trim()) { fieldError(firm, 'Required'); bad = true; }
+      const terms = $('suTerms'), termsErr = $('suTermsErr');
+      if (terms && !terms.checked) { termsErr.hidden = false; bad = true; } else if (termsErr) termsErr.hidden = true;
       if (bad) return;
+      ob.firmSite = ($('suSite') && $('suSite').value.trim()) || '';
       ob.userName = name.value.trim();
       ob.userEmail = email.value.trim();
       ob.demoPass = pass.value;
@@ -1253,8 +1427,10 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       ob.marketplace = false;
       ob.use = 'practice';
       ob.useChosen = true;
-      enterNewFirm();
+      if (fqPlacement === 'signup' && !ob.fqDone) goOnboarding('firmq'); else enterNewFirm();
     });
+    on('fqSave', () => { if (saveFirmQuestions(document.getElementById('ob'))) enterNewFirm(); });
+    on('fqSkip', () => enterNewFirm());
     on('obLogin', () => {
       ob.loginFrom = 'signup';
       ob.variant = 'existing';
@@ -1360,7 +1536,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     });
     on('obFirmNext', () => {
       if (!ob.firmChosen) { const box = document.querySelector('.ob-actions'); if (box && !document.getElementById('firmNeed')) { const p = document.createElement('p'); p.id = 'firmNeed'; p.className = 'form-error-msg'; p.textContent = 'Required'; box.before(p); } return; }
-      if (ob.firmChoice === 'create') goOnboarding('import');
+      if (ob.firmChoice === 'create') enterNewFirm();
     });
     document.querySelectorAll('[data-path]').forEach((b) => b.onclick = () => {
       readFirmName();
@@ -1507,12 +1683,12 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     licenseState = emptyLicenseState();
     planDraft = null;
     pendingAssign = null;
-    try { localStorage.removeItem('fcs-lic-stock'); } catch (e) {}
+    try { localStorage.removeItem('fcsc-lic-stock'); } catch (e) {}
   }
   function loadLicenseState() {
     if (licenseState) return licenseState;
     try {
-      const raw = localStorage.getItem('fcs-lic-stock');
+      const raw = localStorage.getItem('fcsc-lic-stock');
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && parsed.family && parsed.plans) licenseState = parsed;
@@ -1522,7 +1698,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     return licenseState;
   }
   function saveLicenseState() {
-    try { localStorage.setItem('fcs-lic-stock', JSON.stringify(licenseState)); } catch (e) {}
+    try { localStorage.setItem('fcsc-lic-stock', JSON.stringify(licenseState)); } catch (e) {}
   }
   function billingMode() {
     const q = new URLSearchParams(location.search).get('billing');
@@ -1850,7 +2026,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       return '<div class="flow-wide page-stack">' + pageHeader('Billing and licenses') + '<h2 class="text-h2">Billing and licenses is unavailable</h2><p class="text-body2">The licenses of this firm could not be loaded. Check the connection and try again.</p><button type="button" class="btn" id="billRetry">Try again</button></div>';
     }
     if (!st.licencesOn) {
-      return '<div class="flow-wide page-stack">' + pageHeader('Billing and licenses', '', 'Buy licences for your clients and see how they\'re used.') + '<div class="box box--white page-stack text-center"><h2 class="text-subtitle1">License-Based Pricing</h2><p class="text-body2">Licenses give you access to unlimited integrations, syncs, rules, a dedicated Synder Specialist, and more at a fixed fee per client.</p><p class="text-body2">Book a call to learn more about how license-based pricing works and can benefit you.</p><div><button type="button" class="btn" id="bookCallQuiet">Book a call</button></div></div></div>';
+      return '<div class="flow-wide page-stack">' + pageHeader('Billing and licenses', '', 'Buy licenses for your clients and see how they\'re used.') + '<div class="box box--white page-stack text-center"><h2 class="text-subtitle1">License-Based Pricing</h2><p class="text-body2">Licenses give you access to unlimited integrations, syncs, rules, a dedicated Synder Specialist, and more at a fixed fee per client.</p><p class="text-body2">Book a call to learn more about how license-based pricing works and can benefit you.</p><div><button type="button" class="btn" id="bookCallQuiet">Book a call</button></div></div></div>';
     }
     const rows = purchasedRows().map((row) => '<tr><td><span class="text-body2">' + row[0] + '</span></td><td class="col-amount">' + row[1] + '</td><td class="col-amount">' + row[2] + '</td><td class="col-amount">' + (row[1] - row[2]) + '</td></tr>').join('');
     return '<div class="flow-wide page-stack"><a class="page-back" href="#billing">Billing</a>' + pageHeader('Licenses', '<button type="button" class="btn" id="openManage">Manage licenses</button>') + '<p class="text-body2 text-secondary">Current billing period: ' + licenseBook.periodLabel + '</p><div class="table-wrap"><table class="synder-table table--lg"><thead><tr><th>License</th><th class="col-amount">Total</th><th class="col-amount">Used</th><th class="col-amount">Left</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
@@ -2489,7 +2665,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   }
   function load() {
     try {
-      const raw = localStorage.getItem('fcs-v10-' + scenario);
+      const raw = localStorage.getItem('fcsc-v10-' + scenario);
       if (raw) {
         const v = JSON.parse(raw);
         if (v && (v.ctx === 'firm' ? sc().firm : findOrg(v.orgId))) { st = v; return; }
@@ -2497,7 +2673,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     } catch (e) {}
     st = defaultState();
   }
-  function save() { try { localStorage.setItem('fcs-v10-' + scenario, JSON.stringify(st)); } catch (e) {} }
+  function save() { try { localStorage.setItem('fcsc-v10-' + scenario, JSON.stringify(st)); } catch (e) {} }
 
   /* ───────── Navigation ───────── */
   function goFirm(page, clientId) {
@@ -2601,7 +2777,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     else name = findOrg(st.orgId).name;
     const avatar = $('ctxAvatar');
     avatar.textContent = initials(name);
-    avatar.className = 'sidebar-org-avatar status ' + orgTone(name);
+    avatar.className = 'av';
     $('ctxName').textContent = name;
   }
 
@@ -2614,13 +2790,35 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     else if (st.ctx === 'firm' && ['client', 'setup', 'import', 'review', 'addone', 'preassess', 'preupload', 'precheck', 'connect', 'clientconnect', 'dashboard', 'clientdetail', 'clienthealth', 'finishsetup'].includes(st.page)) activePage = 'clients';
     if (st.page === 'billing' || st.page === 'buyplans' || st.page === 'buylicenses' || st.page === 'manage') activePage = 'billing';
     if (st.page === 'colleague') activePage = 'colleagues';
-    const clientN = sc().clients.filter((c) => !c.fresh).length;
-    $('nav').innerHTML = items.map(([k, ic, label]) =>
-      `<button class="sidebar-item${k === activePage ? ' active' : ''}" data-k="${k}"><span class="material-icons">${ic}</span><span class="sidebar-item-label">${esc(label)}</span>${k === 'clients' ? `<span class="sidebar-badge">${clientN}</span>` : ''}</button>`
-    ).join('');
-    $('nav').querySelectorAll('.sidebar-item').forEach((b) => b.onclick = () => {
-      if (st.ctx === 'firm') goFirm(b.dataset.k); else goOrg(st.orgId, b.dataset.k);
+    /* Claude edit: the Clients count shows only clients that need attention (red, like the
+       notifications count), not the total in a green 'New'-style badge. */
+    const attentionN = sc().clients.filter((c) => !c.fresh && clientBucket(c) === 'attention').length;
+    /* Claude edit: sidebar items are real links (kit sidebar items are anchors), so
+       Cmd/Ctrl+click opens a page or a client in a new tab. */
+    const BOTTOM = ['firmsettings', 'settings'];
+    const row = ([k, ic, label]) => {
+      const n = k === 'clients' ? attentionN : 0;
+      return `<a class="sb-item${k === activePage ? ' on' : ''}${n ? ' has-count' : ''}" data-k="${k}" href="${navHref(st.ctx, k)}" title="${esc(label)}"${k === activePage ? ' aria-current="page"' : ''}><span class="mi">${ic}</span><span class="lb">${esc(label)}</span>${n ? `<span class="sb-count" aria-label="${n} need attention">${n}</span>` : ''}</a>`;
+    };
+    $('nav').innerHTML = `<div class="sb-sec">${items.filter((x) => BOTTOM.indexOf(x[0]) < 0).map(row).join('')}</div><div class="sb-sec bottom">${items.filter((x) => BOTTOM.indexOf(x[0]) >= 0).map(row).join('')}</div>`;
+    $('nav').querySelectorAll('.sb-item').forEach((b) => b.onclick = (e) => {
+      if (newTabClick(e)) return;
+      e.preventDefault();
+      if (st.ctx === 'firm') { goFirm(b.dataset.k); } else goOrg(st.orgId, b.dataset.k);
     });
+  }
+  function newTabClick(e) { return !!(e && (e.metaKey || e.ctrlKey || e.shiftKey || e.button === 1)); }
+  function navHref(ctx, k) {
+    if (ctx === 'firm') {
+      const map = { clients: '#clients', monitoring: '#monitoring', monthclose: '#month-close', colleagues: '#colleagues', billing: '#billing', firmsettings: '#settings' };
+      return map[k] || '#clients';
+    }
+    if (isClient(st.orgId)) return '#client/' + st.orgId + (k && k !== 'dashboard' ? '/' + k : '');
+    return '#';
+  }
+  function orgHref(id) {
+    if (id === 'firm') return '#clients';
+    return isClient(id) ? '#client/' + id : '#';
   }
 
   /* ───────── Render: main ───────── */
@@ -2855,6 +3053,25 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     const modal = $('addModal');
     if (modal) modal.classList.remove('show');
   }
+  function csvClientNames(text) {
+    const seen = new Set();
+    return text.split(/\r?\n/).map((line) => {
+      const t = line.trim();
+      if (t[0] !== '"') return (t.split(',')[0] || '').trim();
+      let out = '';
+      for (let i = 1; i < t.length; i++) {
+        if (t[i] === '"') { if (t[i + 1] === '"') { out += '"'; i++; } else break; }
+        else out += t[i];
+      }
+      return out.trim();
+    }).filter((n, i) => {
+      if (!n) return false;
+      if (i === 0 && /^(client\s*)?name$/i.test(n)) return false;
+      const k = n.toLowerCase();
+      if (seen.has(k)) return false;
+      seen.add(k); return n.length <= 100;
+    });
+  }
   let csvFile = null;
   function csvProblem(file) {
     if (!file) return 'Choose a CSV file';
@@ -2975,13 +3192,15 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   function healthCell(c) {
     if (c && c.checking) return statusChip('grey', 'Checking…');
     if (!c || !c.accounting) return '<span class="text-body2">—</span>';
-    if (!isQuickBooks(c) || connectionLost(c)) {
-      const tip = !isQuickBooks(c) ? 'Health checks are available for QuickBooks only.' : 'Connection lost';
-      return `<span class="tooltip-wrap"><span tabindex="0">${statusChip('grey', "Can't check")}</span><span class="tooltip" role="tooltip">${esc(tip)}</span></span>`;
-    }
+    /* Claude edit: say why a check can't run, in the cell, instead of a grey "Can't check" chip. */
+    if (!isQuickBooks(c)) return `<span class="text-body2 text-secondary">Not available for ${esc(c.accounting)}</span>`;
+    if (connectionLost(c)) return '<span class="text-body2 text-secondary">Reconnect to check</span>';
+    if (onboardingState(c) !== 'done') return '<span class="text-body2 text-secondary">After setup</span>';
     const summary = healthSummary(c);
     const tip = (summary.checks || []).map((check) => check.detail).join(' ');
-    return `<span class="tooltip-wrap"><span tabindex="0">${statusChip(chipKind(summary.tone), summary.label)}</span><span class="tooltip" role="tooltip">${esc(tip)}</span></span>`;
+    /* Claude edit: lead with what is wrong ("1 issue found"), not the pass ratio. */
+    const label = summary.failed && summary.failed.length ? issueCountLabel(summary.failed.length) : summary.label;
+    return `<span class="tooltip-wrap"><span tabindex="0">${statusChip(chipKind(summary.tone), label)}</span><span class="tooltip" role="tooltip">${esc(tip)}</span></span>`;
   }
   function fullyConnected(c) {
     if (isOffClient(c) || booksLost(c)) return false;
@@ -3637,6 +3856,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       persistDirectory();
     }
     goFirm('clients');
+    if (c && pick.accounting.length) showKitToast(c.name ? c.name + ' connected!' : 'Client connected!');
   }
   function cancelConnect() {
     clearLink();
@@ -3647,10 +3867,10 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     }
     goFirm('clients');
   }
-  function startAddClient() {
+  function startAddClient(name) {
     const id = 'm' + Math.random().toString(36).slice(2, 8);
     sc().clients.push({
-      id, name: '', fresh: true, ledger: null, pay: null, books: ['grey', 'Not set up'], month: null,
+      id, name: (typeof name === 'string' ? name : ''), fresh: true, ledger: null, pay: null, books: ['grey', 'Not set up'], month: null,
       setup: false, license: 'None', setupState: 'Not set up', connected: false, accounting: null,
       integrations: [], issues: [], syncing: false
     });
@@ -3670,7 +3890,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     cur.books = ['green', 'Healthy'];
     cur.month = cur.month || 'Oct 2026';
     persistDirectory();
-    if (mode !== 'onboarding') render();
+    if (mode !== 'onboarding' && !document.querySelector('.dropdown-menu.show, .modal-bg.show')) render();
   }
   function watchSync() {
     if (!sc || !sc().clients) return;
@@ -3807,9 +4027,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       </div>
       <div class="modal-bg" id="csvModal">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="csvTitle">
-          <div class="modal-header" id="csvTitle">Import CSV</div>
+          <div class="modal-header" id="csvTitle">Upload CSV</div>
           <div class="modal-body">
-            <p class="text-body2">Import a CSV with the list of your client names.</p>
+            <p class="text-body2">Add all your clients at once. Put one client name per row. They’ll appear in your list as Not connected.</p>
             <div class="file-upload" id="csvDrop"><span>Drop a CSV here, or</span><button type="button" class="link" id="csvBrowse">browse file</button></div>
             <p class="form-hint">CSV, up to 5 MB.</p>
             <p class="form-error-msg" id="csvError" hidden>Choose a CSV file</p>
@@ -3817,10 +4037,209 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
             <button type="button" class="link" id="csvTemplate">Download template</button>
             <input type="file" id="csvInput" accept=".csv,text/csv" hidden />
           </div>
-          <div class="modal-footer"><button type="button" class="btn-outlined" id="csvCancel">Cancel</button><button type="button" class="btn" id="csvGo">Continue</button></div>
+          <div class="modal-footer"><button type="button" class="btn-outlined" id="csvCancel">Cancel</button><button type="button" class="btn" id="csvGo">Add clients</button></div>
         </div>
       </div>
       ${pickerHtml()}`;
+  }
+
+  /* ───────── Empty state for a firm with no clients (Dec 2026): 4 variants, one flow ─────────
+     Import from QuickBooks / Xero / CSV is removed; every variant opens the standard client onboarding. */
+  let emptyVariant = (() => { try { const v = localStorage.getItem('fcsc-empty'); return ['B', 'N', 'C'].indexOf(v) >= 0 ? v : 'N'; } catch (e) { return 'N'; } })();
+  /* Firm questions are parked (Dec 21 2026): the code stays, nothing shows them */
+  let fqPlacement = (() => { try { return localStorage.getItem('fcsc-fq') === 'off' ? 'off' : 'overlay'; } catch (e) { return 'overlay'; } })();
+  const ES_STEPS = [
+    ['Client name', ''],
+    ['Select integrations', 'The client’s accounting company and the platforms they sell and get paid on.'],
+    ['Connect', 'Sign in to each one so Synder can import the client’s transactions.']
+  ];
+  function emptyClients() {
+    if (emptyVariant === 'N') {
+      /* Name only: the Steps variant without the steps — one field and Add client */
+      return `<div class="flow-wide page-stack">
+        ${pageHeader('Clients', '', 'All your firm’s clients. Connect them to Synder and open their organizations.')}
+        <div class="es-steps-wrap es-simple">
+          <div class="box box--white es-simple-box">
+            <h2 class="text-h2 es-box-title">Add your first client</h2>
+            <p class="text-body2 text-secondary es-box-sub">Start with the client’s name. We’ll guide you through the rest.</p>
+            <div class="form-field es-name"><label class="form-label form-label-required" for="esName">Client name</label>
+              <div class="es-name-row"><input class="input" id="esName" placeholder="e.g. Maple Street Bakery" /><button type="button" class="btn" id="esAddNamed">Add client</button></div><p class="form-error-msg" id="esNameErr" hidden>Required</p>
+            </div>
+          </div>
+          <div class="alert es-csv-alert"><span class="material-icons" aria-hidden="true">upload_file</span><div class="flex-1"><span class="alert-title">Have a list of clients?</span>Upload a CSV and add them all at once.</div><button type="button" class="btn-outlined" id="esCsv">Upload CSV</button></div>
+        </div>
+      </div>`;
+    }
+    if (emptyVariant === 'B') {
+      return `<div class="flow-wide page-stack">
+        ${pageHeader('Clients', '', 'All your firm’s clients. Connect them to Synder and open their organizations.')}
+        <div class="es-steps-wrap">
+          <div class="box box--white es-steps">
+            <div class="es-step is-on">
+              <span class="es-num">1</span>
+              <div class="es-body">
+                <h3 class="text-h2">${ES_STEPS[0][0]}</h3>
+                <div class="es-name-row es-name"><input class="input" id="esName" placeholder="e.g. Maple Street Bakery" aria-label="Client name" /><button type="button" class="btn" id="esAddNamed">Add client</button></div><p class="form-error-msg" id="esNameErr" hidden>Required</p>
+                <div class="alert es-csv-alert"><span class="material-icons" aria-hidden="true">upload_file</span><div class="flex-1"><span class="alert-title">Have a list of clients?</span>Upload a CSV and add them all at once.</div><button type="button" class="btn-outlined" id="esCsv">Upload CSV</button></div>
+              </div>
+            </div>
+            ${ES_STEPS.slice(1).map(([t, d], i) => `<div class="es-step"><span class="es-num">${i + 2}</span><div class="es-body"><h3 class="text-h2">${t}</h3><p class="text-body2 text-secondary">${d}</p></div></div>`).join('')}
+          </div>
+        </div>
+      </div>`;
+    }
+    if (emptyVariant === 'C') {
+      const logo = (n) => `<img src="${KIT_LOGOS}${LOGO_FILES[n] || ''}" alt="" />`;
+      return `<div class="flow-wide page-stack">
+        ${pageHeader('Clients', '', 'All your firm’s clients. Connect them to Synder and open their organizations.')}
+        <div class="es-hero">
+          <div class="es-hero-text">
+            <h2 class="text-h2 es-hero-title">Connect your first client</h2>
+            <p class="text-body2">It takes about 5 minutes. Connect the client’s books and the platforms they sell on, and watch their transactions arrive in Synder.</p>
+            <p class="text-body2">Then fine-tune how Synder records them: sync mode, accounts and rules.</p>
+            <div class="es-hero-actions"><button type="button" class="btn" id="esAdd">Add client</button><a class="link" href="https://synder.com" target="_blank" rel="noopener noreferrer">Learn more</a></div>
+          </div>
+          <div class="es-hero-pic" aria-hidden="true">
+            <div class="es-pic-card">
+              <div class="es-pic-row"><span class="av">MS</span><span class="text-body2">Maple Street Bakery</span><span class="status status-green">Connected</span></div>
+              <div class="es-pic-flow">${logo('Stripe')}${logo('Shopify')}<span class="mi">arrow_forward</span><img src="synder-logo.svg" alt="" class="es-pic-synder" /><span class="mi">arrow_forward</span>${logo('QuickBooks')}</div>
+              <div class="es-pic-nums"><div><span class="text-body2 text-secondary">Imported</span><b>1,240</b></div><div><span class="text-body2 text-secondary">Synced</span><b>1,150</b></div></div>
+            </div>
+          </div>
+        </div>
+        <div class="alert es-csv-alert"><span class="material-icons" aria-hidden="true">upload_file</span><div class="flex-1"><span class="alert-title">Have a list of clients?</span>Upload a CSV and add them all at once.</div><button type="button" class="btn-outlined" id="esCsv">Upload CSV</button></div>
+      </div>`;
+    }
+    return '';
+  }
+
+  /* ───────── Firm questions (production 'Info about your practice' + 'Tell us about you') ───────── */
+  const FQ = [
+    { id: 'size', label: 'How many employees are there in your company?', opts: ['1-2', '3-9', '10-19', '20-49', '50+'] },
+    { id: 'industries', label: 'Choose the industries you serve', multi: true, cols: 3, opts: ['Automotive', 'Beauty & Personal Care', 'Construction', 'Education', 'Entertainment', 'Fitness & Wellness', 'Healthcare / Medical', 'Home & Property Services', 'Hospitality / Travel', 'Insurance', 'Legal', 'Logistics', 'Manufacturing', 'Marketing', 'Non-profit', 'Professional Services', 'Real Estate', 'Restaurants / Food & Beverage', 'Retail / E-Commerce', 'Technology / SaaS', 'Other'] },
+    { id: 'clients', label: 'For how many clients would you like to use Synder?', hint: 'Clients that have online transactions with Stripe, Square, Amazon, Shopify, PayPal, etc.', opts: ['1-2', '3-6', '7-14', '15-50', '50+'] },
+    { id: 'why', label: 'What made your firm look for Synder now?', multi: true, cols: 1, other: true, opts: ["A client's current tool stopped working well.", 'A client is switching or adding accounting, sales, or payment platforms.', 'We took on a new client.', "We can't keep up by hand anymore.", "A client's books don't match.", 'A client has a tax, year-end, or audit deadline.', 'We want one tool for all our clients.', 'Other'] }
+  ];
+  function firmQuestionsForm() {
+    const a = (ob && ob.fq) || {};
+    const msValue = (vals) => (vals && vals.length ? vals.join(', ') : '');
+    return `<div class="fq-form">${FQ.map((q) => {
+      if (!q.multi) return `<div class="form-field fq-single" data-q="${q.id}"><span class="form-label form-label-required" id="fql-${q.id}">${q.label}</span>${q.hint ? `<p class="text-body2 text-secondary fq-hint">${esc(q.hint)}</p>` : ''}
+        <div class="select-ms fq-ms" data-single="1">
+          <div class="select-ms-control" tabindex="0" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fql-${q.id}"><span class="select-ms-value${a[q.id] ? '' : ' is-placeholder'}">${esc(a[q.id] || 'Select…')}</span><span class="select-sep"></span><span class="select-arrow" aria-hidden="true">expand_more</span></div>
+          <div class="select-ms-menu" role="listbox">${q.opts.map((o) => `<button type="button" role="option" class="select-ms-option fq-opt${a[q.id] === o ? ' is-selected' : ''}" aria-selected="${a[q.id] === o}" data-v="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+          <input type="hidden" id="fq-${q.id}" value="${esc(a[q.id] || '')}">
+        </div><p class="form-error-msg fq-err" hidden>Required</p></div>`;
+      const vals = a[q.id] || [];
+      return `<div class="form-field fq-multi" data-q="${q.id}"><span class="form-label form-label-required" id="fql-${q.id}">${q.label}</span>
+        <div class="select-ms fq-ms">
+          <div class="select-ms-control" tabindex="0" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="fql-${q.id}"><span class="select-ms-value${vals.length ? '' : ' is-placeholder'}">${esc(msValue(vals) || 'Select…')}</span><span class="select-sep"></span><span class="select-arrow" aria-hidden="true">expand_more</span></div>
+          <div class="select-ms-menu" role="listbox" aria-multiselectable="true">${q.opts.map((o) => `<label class="select-ms-option"><input class="checkbox" type="checkbox" name="fq-${q.id}" value="${esc(o)}"${vals.indexOf(o) >= 0 ? ' checked' : ''}> ${esc(o)}</label>`).join('')}</div>
+        </div>
+        ${q.other ? `<div class="fq-other" ${vals.indexOf('Other') >= 0 ? '' : 'hidden'}><input class="input" id="fq-${q.id}-other" aria-label="Other reason" placeholder="Tell us more" value="${esc(a[q.id + 'Other'] || '')}"><p class="form-error-msg" hidden>Required</p></div>` : ''}
+        <p class="form-error-msg fq-err" hidden>Required</p></div>`;
+    }).join('')}</div>`;
+  }
+  function bindFqMulti(root) {
+    const closeAll = (except) => root.querySelectorAll('.fq-ms.open').forEach((m) => { if (m !== except) { m.classList.remove('open'); m.querySelector('.select-ms-control').setAttribute('aria-expanded', 'false'); } });
+    root.querySelectorAll('.fq-ms').forEach((ms) => {
+      const ctl = ms.querySelector('.select-ms-control');
+      const toggle = () => { const open = !ms.classList.contains('open'); closeAll(ms); ms.classList.toggle('open', open); ctl.setAttribute('aria-expanded', String(open)); };
+      ctl.onclick = toggle;
+      ctl.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowDown') { e.preventDefault(); if (!ms.classList.contains('open')) toggle(); const f = ms.querySelector('.select-ms-option input, .fq-opt'); if (f) f.focus(); } if (e.key === 'Escape') closeAll(); };
+      ms.querySelector('.select-ms-menu').onkeydown = (e) => { if (e.key === 'Escape') { closeAll(); ctl.focus(); } };
+      ms.querySelectorAll('.fq-opt').forEach((o) => o.onclick = () => {
+        ms.querySelectorAll('.fq-opt').forEach((x) => { x.classList.toggle('is-selected', x === o); x.setAttribute('aria-selected', String(x === o)); });
+        ms.querySelector('input[type=hidden]').value = o.dataset.v;
+        const v = ms.querySelector('.select-ms-value'); v.textContent = o.dataset.v; v.classList.remove('is-placeholder');
+        ctl.classList.remove('is-error'); const err = ms.closest('.form-field').querySelector('.fq-err'); if (err) err.hidden = true;
+        closeAll(); ctl.focus();
+      });
+      ms.querySelectorAll('input[type=checkbox]').forEach((x) => x.addEventListener('change', () => {
+        const vals = Array.from(ms.querySelectorAll('input:checked')).map((i) => i.value);
+        const v = ms.querySelector('.select-ms-value');
+        v.textContent = vals.length ? vals.join(', ') : 'Select…'; v.classList.toggle('is-placeholder', !vals.length);
+        ctl.classList.toggle('is-error', false);
+      }));
+    });
+    if (!root._fqDoc) { root._fqDoc = true; document.addEventListener('mousedown', (e) => { if (!e.target.closest || !e.target.closest('.fq-ms')) closeAll(); }); }
+  }
+  function saveFirmQuestions(root) {
+    const answers = {}; let bad = false;
+    FQ.forEach((q) => {
+      if (q.multi) {
+        const fs = root.querySelector(`.fq-multi[data-q="${q.id}"]`);
+        const vals = Array.from(fs.querySelectorAll(`input[name="fq-${q.id}"]:checked`)).map((x) => x.value);
+        fs.querySelector('.fq-err').hidden = !!vals.length; fs.querySelector('.select-ms-control').classList.toggle('is-error', !vals.length); if (!vals.length) bad = true;
+        answers[q.id] = vals;
+        if (q.other) {
+          const o = fs.querySelector('#fq-' + q.id + '-other');
+          const need = vals.indexOf('Other') >= 0 && !o.value.trim();
+          o.classList.toggle('input--error', need); o.parentElement.querySelector('.form-error-msg').hidden = !need;
+          if (need) bad = true;
+          answers[q.id + 'Other'] = vals.indexOf('Other') >= 0 ? o.value.trim() : '';
+        }
+      } else {
+        const fs = root.querySelector(`.fq-single[data-q="${q.id}"]`);
+        const val = fs.querySelector('#fq-' + q.id).value;
+        fs.querySelector('.fq-err').hidden = !!val; fs.querySelector('.select-ms-control').classList.toggle('is-error', !val); if (!val) bad = true;
+        answers[q.id] = val;
+      }
+    });
+    if (bad) return false;
+    ob.fq = answers; ob.fqDone = true; saveOb();
+    return true;
+  }
+  function openFirmQuestions() {
+    const { modal, close } = dialogShell('Tell us about your firm', `<p class="text-body2 text-secondary">6 quick questions. We use them to set Synder up for firms like yours and to offer the right pricing.</p>${firmQuestionsForm()}`, '<button type="button" class="btn-outlined" data-cancel>Cancel</button><button type="button" class="btn" id="fqModalSave">Save answers</button>');
+    modal.querySelector('.modal').classList.add('modal-md', 'fq-modal');
+    modal.querySelector('#fqModalSave').onclick = () => { if (saveFirmQuestions(modal)) { close(); renderMain(); showKitToast('Answers saved!'); } };
+  }
+  /* First sign-in of a new firm: full-screen questions over the workspace. All required; no skip. Existing firms answered these in the current onboarding. */
+  function fqNeeded() { return mode === 'firm' && fqPlacement === 'overlay' && ob && ob.variant === 'new' && !ob.fqDone; }
+  function syncFqOverlay() {
+    let el = document.getElementById('fqOverlay');
+    const others = Array.from(document.body.children).filter((x) => x.id !== 'fqOverlay' && x.id !== 'protoBar' && !x.classList.contains('proto-bar'));
+    if (!fqNeeded()) { if (el) el.remove(); others.forEach((x) => x.inert = false); return; }
+    if (el) return;
+    el = document.createElement('div');
+    el.id = 'fqOverlay'; el.className = 'fq-overlay';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fqTitle');
+    el.innerHTML = `<img class="fq-overlay-logo" src="synder-logo.svg" alt="Synder" />
+      <div class="box box--white fq-overlay-card">
+        <h1 class="text-h1" id="fqTitle">Info about your practice</h1>
+        <p class="text-body1 text-secondary">We'll use your answers to set Synder up for your firm.</p>
+        ${firmQuestionsForm()}
+        <div class="fq-overlay-foot"><button type="button" class="btn" id="fqOverlaySave">Continue</button></div>
+      </div>`;
+    document.body.appendChild(el);
+    others.forEach((x) => x.inert = true);
+    el.querySelectorAll('input[type=checkbox]').forEach((x) => x.onchange = () => {
+      const fs = x.closest('.fq-multi');
+      if (fs.querySelector('input[type=checkbox]:checked')) fs.querySelector('.fq-err').hidden = true;
+      const other = fs.querySelector('.fq-other');
+      if (other && x.value === 'Other') { other.hidden = !x.checked; }
+    });
+    bindFqMulti(el);
+    el.querySelectorAll('.fq-other input').forEach((x) => x.oninput = () => { if (x.value.trim()) { x.classList.remove('input--error'); x.parentElement.querySelector('.form-error-msg').hidden = true; } });
+    el.querySelector('#fqOverlaySave').onclick = () => {
+      if (!saveFirmQuestions(el)) { const bad = el.querySelector('.form-error-msg:not([hidden])'); if (bad) (bad.closest('.form-field') || bad).scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      syncFqOverlay();
+      celebrateOnClients = true;
+      renderMain();
+    };
+    setTimeout(() => { const f = el.querySelector('.select-ms-control'); if (f) f.focus(); }, 0);
+  }
+  function firmQuestionsCard() {
+    if (fqPlacement !== 'later' || !ob || ob.variant === 'existing' || ob.fqDone || ob.fqDismissed) return '';
+    const connected = sc().clients.filter((c) => !c.fresh && c.accounting && onboardingState(c) === 'done').length;
+    if (!connected) return '';
+    return `<div class="box box--white fq-banner">
+      <span class="mi fq-banner-ic" aria-hidden="true">assignment</span>
+      <div class="flex-1"><p class="text-body2"><b>Tell us about your firm</b></p><p class="text-body2 text-secondary">6 quick questions, about 1 minute. We'll tailor Synder and your pricing to your firm.</p></div>
+      <button type="button" class="btn-outlined" id="fqOpen">Answer questions</button>
+      <button type="button" class="alert-close" id="fqDismiss" aria-label="Close"><span class="material-icons">close</span></button>
+    </div>`;
   }
   function bringChoices() {
     const logos = `<span class="d-flex align-center gap-8">${brandMark('QuickBooks', 40)}${brandMark('Xero', 40)}</span>`;
@@ -3837,7 +4256,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
         <div class="box box--white bring-choice">
           <span class="bring-mark"><span class="material-icons icon-lg" aria-hidden="true">upload_file</span></span>
           <h2 class="text-h2">From a CSV file</h2>
-          <p class="text-body2">Upload a list of client names from your practice tool.</p>
+          <p class="text-body2">Upload a list of client names from your practice management tool.</p>
           <button type="button" class="btn-outlined" id="emptyCsv">Upload CSV</button>
         </div>
         <div class="box box--white bring-choice">
@@ -3856,63 +4275,68 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     if (!c || !c.accounting) return 4;
     return 3;
   }
+  /* Claude edit: one rule for which tab a client sits in.
+     'connect'   = the row shows Connect (books not connected or setup not finished)
+     'attention' = connection lost, failed syncs, failed health checks, or an integration to finish
+     'ok'        = nothing to do */
+  function clientBucket(c) {
+    if (!c || c.fresh) return 'ok';
+    if (!c.accounting || onboardingState(c) !== 'done') return 'connect';
+    if (needsAttention(c) || connectionLost(c) || pendingIntegrations(c).length) return 'attention';
+    return 'ok';
+  }
+  /* Clients table follows production FirmPortal (Client name / Status / Actions), as in the Clients page prototype (Dec 16).
+     Connected: name is a link to the client's Synder dashboard, action View in Synder; row click opens Client details.
+     Not connected / onboarding: Connect. Remove client in the ⋯ menu only before onboarding starts. */
+  function fpStatus(c) {
+    const state = onboardingState(c);
+    if (state === 'done' && c.accounting) return 'connected';
+    if (state === 'started') return 'onboarding';
+    return 'not';
+  }
+  function fpStatusCell(c) {
+    const k = fpStatus(c);
+    const chip = k === 'connected' ? statusChip('green', 'Connected') : (k === 'onboarding' ? statusChip('yellow', 'Onboarding') : statusChip('grey', 'Not connected'));
+    const tip = k === 'connected'
+      ? 'This Synder organization is connected to your Firm as a client. All Firm colleagues assigned to it can manage this client in Synder.'
+      : (k === 'onboarding' ? "The onboarding of this client has started but isn't finished. Connect it to continue." : 'This client is only a name on your list. Connect it to set up its Synder organization.');
+    return `<span class="tooltip-wrap"><span tabindex="0">${chip}</span><span class="tooltip" role="tooltip">${esc(tip)}</span></span>`;
+  }
   function renderClients() {
     const listed = sc().clients.filter((c) => !c.fresh);
     if (!listed.length) {
-      return `<div class="bring-wrap">${bringChoices()}${SHOW_STORY ? '<p class="story-reopen text-body2"><button type="button" class="link" id="howWorks">How Synder works</button></p>' : ''}</div>${flowDialogs()}`;
+      return `${emptyClients()}${flowDialogs()}`;
     }
     const showInvite = ob && ob.banner === 'roster' && ob.welcomeSeen && !ob.welcomePending && !ob.bannerDismissed;
-    const showImport = ob && ob.importKind === 'list' && ob.importNote > 0 && !ob.importDismissed;
-    const banner = showImport
-      ? `<div class="alert alert-info" id="importNote"><span class="material-icons" aria-hidden="true">info</span><span class="flex-1">${ob.importNote} client${ob.importNote === 1 ? '' : 's'} imported. Connect a client's books to start automating.</span><button type="button" class="alert-close" id="importNoteClose" aria-label="Close"><span class="material-icons">close</span></button></div>`
-      : (showInvite
-        ? `<div class="alert alert-info" id="existBanner"><span class="material-icons" aria-hidden="true">info</span><span class="flex-1">Bring in the rest of your client list when you are ready. Read-only, no changes to books.</span>${firmBooksConnected() ? '' : '<button type="button" class="btn" id="bannerImport">Import client list</button>'}<button type="button" class="alert-close" id="bannerDismiss" aria-label="Close"><span class="material-icons">close</span></button></div>`
-        : '');
+    const banner = showInvite
+      ? `<div class="alert alert-info" id="existBanner"><span class="material-icons" aria-hidden="true">info</span><span class="flex-1">Your connected clients are already here. Add the rest of your clients to manage them all in one place.</span><button type="button" class="btn" id="bannerAdd">Add client</button><button type="button" class="alert-close" id="bannerDismiss" aria-label="Close"><span class="material-icons">close</span></button></div>`
+      : '';
     const q = (st._q || '').toLowerCase();
-    let rows = listed.filter((c) => c.name.toLowerCase().includes(q));
-    const sort = st.clientSort || { key: 'need', dir: 'asc' };
-    const sortText = (c, key) => {
-      if (key === 'acct') return acctStatus(c);
-      if (key === 'integ') return ((c.integrations || []).slice().sort().join(' '));
-      if (key === 'health') return isQuickBooks(c) && !connectionLost(c) ? healthSummary(c).label : '';
-      if (key === 'pre') return preHasRun(c) ? preWords(c.pre).label : '';
-      if (key === 'need') return String(needRank(c)).padStart(2, '0') + ' ' + (c.name || '');
-      return c.name || '';
-    };
-    rows = rows.slice().sort((a, b) => {
-      const dir = sort.dir === 'desc' ? -1 : 1;
-      return dir * sortText(a, sort.key).localeCompare(sortText(b, sort.key));
-    });
-    const th = (key, label) => {
-      const on = sort.key === key;
-      return '<th class="sortable' + (on ? ' sorted' + (sort.dir === 'desc' ? ' desc' : '') : '') + '" data-csort="' + key + '">' + label + '</th>';
-    };
+    const rows = listed.filter((c) => c.name.toLowerCase().includes(q)).sort((x, y) => (x.name || '').localeCompare(y.name || ''));
     const body = rows.map((c) => {
-      const state = onboardingState(c);
-      const lost = hasLostConnection(c);
-      const finish = pendingIntegrations(c);
-      let rowBtn = '';
-      if (!c.accounting || state !== 'done') rowBtn += `<button type="button" class="btn-outlined" data-connect="${c.id}">Connect</button>`;
-      else if (lost || connectionLost(c)) rowBtn += `<button type="button" class="btn-outlined" data-reconnect="${c.id}">Reconnect</button>`;
-      if (state === 'done' && finish.length) rowBtn += `<button type="button" class="btn-outlined" data-finish="${c.id}">Finish configuration</button>`;
-      const go = (state === 'started' || state === 'done') ? `<button type="button" class="dropdown-item" data-goto="${c.id}">Open in Synder</button>` : '';
-      return `<tr class="row-clickable" data-row="${c.id}" tabindex="0">
-        <td><span class="text-body2">${esc(c.name)}</span></td>
-        <td>${acctCell(c)}</td>
-        <td>${integCell(c)}</td>
-        <td>${healthCell(c)}</td>
-        <td>${preCell(c)}</td>
-        <td><div class="row-actions">${rowBtn}<div class="row-menu"><button type="button" class="btn-icon btn-dots" data-menu="${c.id}" aria-label="More actions for ${esc(c.name)}"><span class="material-icons">more_horiz</span></button><div class="dropdown-menu" id="rowmenu-${c.id}">${go}<button type="button" class="dropdown-item danger" data-remove-client="${c.id}">Remove client</button></div></div></div></td>
+      const k = fpStatus(c);
+      const connected = k === 'connected';
+      const name = connected
+        ? `<a class="link" href="#client/${c.id}" data-goto="${c.id}">${esc(c.name)}</a>`
+        : `<span class="text-body2">${esc(c.name)}</span>`;
+      const action = connected
+        ? `<a class="btn-outlined" href="#client/${c.id}" data-goto="${c.id}">View in Synder</a>`
+        : `<button type="button" class="btn-outlined" data-connect="${c.id}">Connect</button>`;
+      const dots = k === 'not' ? `<div class="row-menu"><button type="button" class="btn-icon btn-dots" data-menu="${c.id}" aria-label="Actions for ${esc(c.name)}"><span class="material-icons">more_horiz</span></button><div class="dropdown-menu" id="rowmenu-${c.id}"><button type="button" class="dropdown-item" data-remove-client="${c.id}">Remove client</button></div></div>` : '';
+      return `<tr${connected ? ` class="row-clickable" data-row="${c.id}" tabindex="0"` : ''}>
+        <td>${name}</td>
+        <td>${fpStatusCell(c)}</td>
+        <td><div class="row-actions fp-actions">${action}${dots}</div></td>
       </tr>`;
     }).join('');
     return `<div class="flow-wide page-stack">
-      ${pageHeader('Clients', `<div class="row-menu"><button type="button" class="btn-outlined btn-dropdown" data-menu="importClients" aria-haspopup="menu" aria-expanded="false">Import clients</button><div class="dropdown-menu" id="rowmenu-importClients"><button type="button" class="dropdown-item" id="listImportQbo">QuickBooks</button><button type="button" class="dropdown-item" id="listImportXero">Xero</button><button type="button" class="dropdown-item" id="listCsv">Upload CSV</button><button type="button" class="dropdown-item" id="listAdd">Add a client</button></div></div><a class="btn-outlined" href="https://synder.com" target="_blank" rel="noopener noreferrer"><span class="material-icons" aria-hidden="true">military_tech</span>Partner Achievements</a>`)}
+      ${pageHeader('Clients', `<button type="button" class="btn" id="listAdd">Add client</button><div class="row-menu"><button type="button" class="btn-icon btn-dots" data-menu="clientsHead" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><span class="material-icons">more_horiz</span></button><div class="dropdown-menu" id="rowmenu-clientsHead" role="menu"><button type="button" class="dropdown-item" id="hdrCsv" role="menuitem">Upload CSV</button></div></div>`, 'All your firm’s clients. Connect them to Synder and open their organizations.')}
       ${banner}
       <div class="toolbar">
-        <input type="search" class="input-search" id="clientSearch" placeholder="Search by client's name" value="${esc(st._q || '')}" />
+        <input type="search" class="input-search" id="clientSearch" placeholder="Search by client name" value="${esc(st._q || '')}" />
       </div>
       ${rows.length ? `<div class="table-wrap clients-table"><table class="synder-table table--lg">
-          <thead><tr>${th('name', 'Name')}${th('acct', 'Accounting')}${th('integ', 'Integrations')}${th('health', 'Health checks')}${th('pre', 'Pre-assessment')}<th class="text-right">Actions</th></tr></thead>
+          <thead><tr><th>Client name</th><th class="fp-status-col">Status</th><th class="fp-actions-col">Actions</th></tr></thead>
         <tbody>${body}</tbody>
       </table></div>` : '<div class="empty-state"><p class="empty-state-title">No clients match</p><p class="empty-state-desc">Try a different name.</p></div>'}
       <div class="tbl-foot" id="listCount">${rows.length} of ${listed.length} clients</div>
@@ -4005,8 +4429,8 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   }
   function monYearNum() {
     const years = monYears();
-    const want = st && st.monYear ? st.monYear : 2025;
-    return years.indexOf(want) >= 0 ? want : 2025;
+    const want = st && st.monYear ? st.monYear : 2026;
+    return years.indexOf(want) >= 0 ? want : 2026;
   }
   function monShort(month, year) { return MONTH_NAMES[month - 1].slice(0, 3) + ' ' + year; }
   function monRangeLabel() {
@@ -4086,7 +4510,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     if (!listedClients().length) {
       return `<div class="flow-wide page-stack">
         ${pageHeader('Monitoring', '', "Health of every client's books for the month, grouped by who needs to act.")}
-        <div class="empty-state"><p class="empty-state-title">No clients yet</p><p class="empty-state-desc">Import a client list, or add one client, to see health for the month.</p><button type="button" class="btn" id="monImport">Import clients</button></div>
+        <div class="empty-state"><p class="empty-state-title">No clients yet</p><p class="empty-state-desc">Add a client to see the health of their books for the month.</p><button type="button" class="btn" id="monImport">Add client</button></div>
       </div>`;
     }
     const month = monMonthNum();
@@ -4331,14 +4755,14 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     const risk = board.group === 'needs' ? '<tr><td colspan="6" class="text-subtitle2">At risk (1)</td></tr>' + finding('red', board.issue.indexOf('payment') >= 0 ? 'Undeposited' : 'Uncategorized', board.issue, 'Fix in Synder') : '';
     const watch = board.group === 'waiting' ? '<tr><td colspan="6" class="text-subtitle2">Watch (1)</td></tr>' + finding('yellow', 'Connection', board.issue, 'Ask the client') : '';
     const info = '<tr><td colspan="6" class="text-subtitle2">For information (0)</td></tr>';
-    return '<div class="flow-wide page-stack"><div class="d-flex align-center justify-between gap-16 flex-wrap"><a class="page-back" id="backMon" href="#monitoring">Health report</a><div class="d-flex gap-8"><button type="button" class="btn-outlined" id="monExport">Export CSV</button><button type="button" class="btn-outlined" id="monRunAgain">Run again for ' + esc(MONTH_NAMES[month - 1]) + '</button></div></div><div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">' + esc(c.name) + '</h1><p class="synder-page-subtitle">Health for ' + esc(monShort(month, year)) + '</p></div></div><div class="d-flex align-center gap-16 flex-wrap">' + chip + '<span class="text-subtitle1">' + (board.severity ? board.score + '/10' : '—') + '</span><span class="text-body2 text-secondary">checked ' + esc(monRangeLabel()) + ' · finished Nov 2, 2025, 09:14</span></div><p class="text-body2 text-secondary">' + esc(monTrendText(board)) + ' vs ' + esc(monShort(prev.month, prev.year)) + ' (' + esc(monShort(prev.month, prev.year)) + ': ' + prevScore + '/10)</p><p class="text-body2">' + (board.group === 'needs' ? '1 red · 0 yellow · 0 info · 4 green · 0 skipped' : (board.group === 'waiting' ? '0 red · 1 yellow · 0 info · 4 green · 0 skipped' : '0 red · 0 yellow · 0 info · 5 green · 0 skipped')) + '</p><p class="text-subtitle2">Checks run (' + MON_CHECKS.length + ')</p>' + MON_CHECKS.map((check) => '<details class="accordion"><summary class="accordion-summary">About this check · ' + esc(check.name) + '</summary><div class="accordion-body"><p class="text-subtitle2">What you get</p><p class="text-body2">' + esc(check.desc) + '</p><p class="text-subtitle2">Important limit</p><p class="text-body2">QuickBooks Online only.</p><p class="text-subtitle2">Yellow means</p><p class="text-body2">A finding to watch.</p><p class="text-subtitle2">Red means</p><p class="text-body2">A finding that puts the client at risk.</p></div></details>').join('') + '<p class="text-subtitle2">Not used (0)</p><h2 class="text-h2">Findings</h2><div class="table-wrap"><table class="synder-table table--lg"><thead><tr><th>Severity</th><th>Check</th><th>Integration / currency</th><th>Message</th><th>Who acts</th><th class="text-right">Fix</th></tr></thead><tbody>' + risk + watch + info + '<tr><td colspan="6"><button type="button" class="link" id="monShowPassed">' + (st.monShowPassed ? 'Hide' : 'Show') + ' Passed (1)</button></td></tr>' + (st.monShowPassed ? '<tr><td><span class="status status-green">Passed</span></td><td>Duplicate sales</td><td>QuickBooks Online</td><td>No duplicate sales.</td><td>Info</td><td></td></tr>' : '') + '<tr><td colspan="6"><button type="button" class="link" id="monShowSkipped">' + (st.monShowSkipped ? 'Hide' : 'Show') + ' Not run (0)</button></td></tr>' + (st.monShowSkipped ? '<tr><td colspan="6"><span class="text-body2">No checks were skipped.</span></td></tr>' : '') + '</tbody></table></div><h2 class="text-h2">Related synchronizations</h2><p class="text-body2">Shopify payouts (2)</p><p><button type="button" class="link" data-mon-work="' + c.id + '">syn_1042</button></p><p><button type="button" class="link" data-mon-work="' + c.id + '">syn_1048</button></p><h2 class="text-h2">History</h2><div class="table-wrap"><table class="synder-table table--lg"><thead><tr><th>Dates checked</th><th>Outcome</th><th>Score</th><th>Checks</th><th>Finished</th><th></th></tr></thead><tbody><tr><td>' + esc(monRangeLabel()) + '</td><td>' + (board.severity ? MON_SEV[board.severity][1] : 'Health unavailable') + '</td><td>' + (board.severity ? board.score + '/10' : '—') + '</td><td>' + MON_CHECKS.length + '</td><td>Nov 2, 2025, 09:14</td><td>Shown</td></tr><tr><td>' + esc(monShort(prev.month, prev.year)) + '</td><td>' + (board.severity ? MON_SEV[board.severity][1] : '—') + '</td><td>' + prevScore + '/10</td><td>' + MON_CHECKS.length + '</td><td>Oct 2, 2025, 09:14</td><td><button type="button" class="link" id="monHistOpen">Open</button></td></tr></tbody></table></div></div>';
+    return '<div class="flow-wide page-stack"><div class="d-flex align-center justify-between gap-16 flex-wrap"><a class="page-back" id="backMon" href="#monitoring">Health report</a><div class="d-flex gap-8"><button type="button" class="btn-outlined" id="monExport">Export CSV</button><button type="button" class="btn-outlined" id="monRunAgain">Run again for ' + esc(MONTH_NAMES[month - 1]) + '</button></div></div><div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">' + esc(c.name) + '</h1><p class="synder-page-subtitle">Health for ' + esc(monShort(month, year)) + '</p></div></div><div class="d-flex align-center gap-16 flex-wrap">' + chip + '<span class="text-subtitle1">' + (board.severity ? board.score + '/10' : '—') + '</span><span class="text-body2 text-secondary">checked ' + esc(monRangeLabel()) + ' · finished Nov 2, 2026, 09:14</span></div><p class="text-body2 text-secondary">' + esc(monTrendText(board)) + ' vs ' + esc(monShort(prev.month, prev.year)) + ' (' + esc(monShort(prev.month, prev.year)) + ': ' + prevScore + '/10)</p><p class="text-body2">' + (board.group === 'needs' ? '1 red · 0 yellow · 0 info · 4 green · 0 skipped' : (board.group === 'waiting' ? '0 red · 1 yellow · 0 info · 4 green · 0 skipped' : '0 red · 0 yellow · 0 info · 5 green · 0 skipped')) + '</p><p class="text-subtitle2">Checks run (' + MON_CHECKS.length + ')</p>' + MON_CHECKS.map((check) => '<details class="accordion"><summary class="accordion-summary">About this check · ' + esc(check.name) + '</summary><div class="accordion-body"><p class="text-subtitle2">What you get</p><p class="text-body2">' + esc(check.desc) + '</p><p class="text-subtitle2">Important limit</p><p class="text-body2">QuickBooks Online only.</p><p class="text-subtitle2">Yellow means</p><p class="text-body2">A finding to watch.</p><p class="text-subtitle2">Red means</p><p class="text-body2">A finding that puts the client at risk.</p></div></details>').join('') + '<p class="text-subtitle2">Not used (0)</p><h2 class="text-h2">Findings</h2><div class="table-wrap"><table class="synder-table table--lg"><thead><tr><th>Severity</th><th>Check</th><th>Integration / currency</th><th>Message</th><th>Who acts</th><th class="text-right">Fix</th></tr></thead><tbody>' + risk + watch + info + '<tr><td colspan="6"><button type="button" class="link" id="monShowPassed">' + (st.monShowPassed ? 'Hide' : 'Show') + ' Passed (1)</button></td></tr>' + (st.monShowPassed ? '<tr><td><span class="status status-green">Passed</span></td><td>Duplicate sales</td><td>QuickBooks Online</td><td>No duplicate sales.</td><td>Info</td><td></td></tr>' : '') + '<tr><td colspan="6"><button type="button" class="link" id="monShowSkipped">' + (st.monShowSkipped ? 'Hide' : 'Show') + ' Not run (0)</button></td></tr>' + (st.monShowSkipped ? '<tr><td colspan="6"><span class="text-body2">No checks were skipped.</span></td></tr>' : '') + '</tbody></table></div><h2 class="text-h2">Related synchronizations</h2><p class="text-body2">Shopify payouts (2)</p><p><button type="button" class="link" data-mon-work="' + c.id + '">syn_1042</button></p><p><button type="button" class="link" data-mon-work="' + c.id + '">syn_1048</button></p><h2 class="text-h2">History</h2><div class="table-wrap"><table class="synder-table table--lg"><thead><tr><th>Dates checked</th><th>Outcome</th><th>Score</th><th>Checks</th><th>Finished</th><th></th></tr></thead><tbody><tr><td>' + esc(monRangeLabel()) + '</td><td>' + (board.severity ? MON_SEV[board.severity][1] : 'Health unavailable') + '</td><td>' + (board.severity ? board.score + '/10' : '—') + '</td><td>' + MON_CHECKS.length + '</td><td>Nov 2, 2026, 09:14</td><td>Shown</td></tr><tr><td>' + esc(monShort(prev.month, prev.year)) + '</td><td>' + (board.severity ? MON_SEV[board.severity][1] : '—') + '</td><td>' + prevScore + '/10</td><td>' + MON_CHECKS.length + '</td><td>Oct 2, 2026, 09:14</td><td><button type="button" class="link" id="monHistOpen">Open</button></td></tr></tbody></table></div></div>';
   }
   const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
   function currentPeriod() { return { year: 2026, month: 11 }; }
   function periodList() {
     const end = currentPeriod();
     const out = [];
-    let year = 2025;
+    let year = 2026;
     let month = 1;
     while (year < end.year || (year === end.year && month <= end.month)) {
       out.push({ year, month, label: MONTH_NAMES[month - 1] + ' ' + year, short: MONTH_NAMES[month - 1] });
@@ -4551,7 +4975,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     const backLabel = st.from === 'monitoring' ? 'Back to monitoring' : (st.from === 'monthclose' ? 'Back to month close' : 'Back to clients');
     return `<div class="flow-wide page-stack">
       <a class="page-back" id="backClients" href="${backHref}">${backLabel}</a>
-      <div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">${esc(c.name)}</h1><p class="synder-page-subtitle">${esc(clientVariant === 'v2' ? v2Subtitle(c) : clientAccountingLine(c))}</p></div><div class="synder-page-actions"><button type="button" class="btn" id="openInSynder" data-open-synder="${c.id}">Open in Synder</button><div class="row-menu"><button type="button" class="btn-icon btn-dots" data-menu="detail-${c.id}" aria-label="More actions for ${esc(c.name)}"><span class="material-icons">more_horiz</span></button><div class="dropdown-menu" id="rowmenu-detail-${c.id}"><button type="button" class="dropdown-item danger" id="removeThisClient">Remove client</button></div></div></div></div>
+      <div class="synder-page-header"><div class="synder-page-header-text"><h1 class="synder-page-title">${esc(c.name)}</h1><p class="synder-page-subtitle">${esc(clientVariant === 'v2' ? v2Subtitle(c) : clientAccountingLine(c))}</p></div><div class="synder-page-actions"><a class="btn-outlined" id="openInSynder" href="#client/${c.id}" data-open-synder="${c.id}">Open in Synder</a><div class="row-menu"><button type="button" class="btn-icon btn-dots" data-menu="detail-${c.id}" aria-label="More actions for ${esc(c.name)}"><span class="material-icons">more_horiz</span></button><div class="dropdown-menu" id="rowmenu-detail-${c.id}"><button type="button" class="dropdown-item danger" id="removeThisClient">Remove client</button></div></div></div></div>
       ${tabHtml}
       ${tab === 'billing' ? clientBillingTab(c) : (tab === 'colleagues' ? clientColleaguesTab(c) : (clientVariant === 'v2' ? clientWorkImproved(c) : clientWorkTab(c, off)))}
     </div>`;
@@ -4589,7 +5013,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   const CLOSE_MONTHS = MONTH_NAMES;
   const CLOSE_YEARS = [2025, 2026, 2027];
   function closeMonthNum() { return st && st.closeMonthNum ? st.closeMonthNum : 10; }
-  function closeYearNum() { return st && st.closeYear ? st.closeYear : 2025; }
+  function closeYearNum() { return st && st.closeYear ? st.closeYear : 2026; }
   function closeMonthName(month) { return CLOSE_MONTHS[(month || closeMonthNum()) - 1] || 'October'; }
   function monthHasEnded(year, month) {
     const now = currentPeriod();
@@ -4661,9 +5085,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   }
   function v2BooksBalance() { return 4280; }
   function seedTie(c, month, year) {
-    const closed = !!c.accounting && c.monthStatus === 'Closed' && month === 10 && year === 2025;
-    const review = !closed && c.monthStatus === 'In review' && month === 10 && year === 2025;
-    const when = 'Oct 31, 2025, 16:40 (UTC+2)';
+    const closed = !!c.accounting && c.monthStatus === 'Closed' && month === 10 && year === 2026;
+    const review = !closed && c.monthStatus === 'In review' && month === 10 && year === 2026;
+    const when = 'Oct 31, 2026, 16:40 (UTC+2)';
     const events = [];
     let sync = 'unchecked';
     let recon = 'unchecked';
@@ -4695,7 +5119,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     return { num: month, year, label: closeMonthName(month) + ' ' + year, short: closeMonthName(month), rec: tieRecord(c, month, year) };
   }
   function workMonthNum() { return st && st.workMonth ? st.workMonth : 10; }
-  function workYearNum() { return st && st.workYear ? st.workYear : 2025; }
+  function workYearNum() { return st && st.workYear ? st.workYear : 2026; }
   function workShown(c) {
     const month = workMonthNum();
     const year = workYearNum();
@@ -5176,7 +5600,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     if (rec.closed && rec.snapshot && rec.snapshot.length) return { shown: shown, rows: rec.snapshot };
     const rows = buildMonthRows(c, rec, month, year);
     if (rec.closed) {
-      const when = ((rec.events || []).find((ev) => ev.type === 'close') || {}).at || 'Oct 31, 2025, 16:40 (UTC+2)';
+      const when = ((rec.events || []).find((ev) => ev.type === 'close') || {}).at || 'Oct 31, 2026, 16:40 (UTC+2)';
       rec.snapshot = rows.map((row) => freezeClosedRow(row, rec, when));
       return { shown: shown, rows: rec.snapshot };
     }
@@ -5285,7 +5709,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     const done = rec.closed ? rows.slice() : main.filter((row) => row.done);
     const closedEv = (rec.events || []).find((item) => item.type === 'close');
     const title = rec.closed
-      ? shown.short + ' closed on ' + (closedEv ? String(closedEv.at).split(',').slice(0, 2).join(',') : 'Oct 31, 2025') + ' by ' + (closedEv ? closedEv.who : 'Ignat P.')
+      ? shown.short + ' closed on ' + (closedEv ? String(closedEv.at).split(',').slice(0, 2).join(',') : 'Oct 31, 2026') + ' by ' + (closedEv ? closedEv.who : 'Ignat P.')
       : 'Before you close ' + shown.short + ' · ' + (blocking.length ? blocking.length + ' left' : 'All done');
     const alert = !rec.closed && st.v2Block && blocking.length ? '<div class="alert alert-error" id="v2Alert"><span class="material-icons" aria-hidden="true">error</span><span>' + blocking.length + ' check' + (blocking.length === 1 ? '' : 's') + ' left before you can close ' + esc(shown.short) + '</span></div>' : '';
     const rowHtml = (row, folded) => {
@@ -5299,7 +5723,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       let action = '';
       if (!folded && !rec.closed && row.kind === 'reconnect') action = '<button type="button" class="btn-outlined" id="v2act-' + row.id + '" data-v2-reconnect="' + c.id + '">Reconnect ' + esc(row.sourceName || '') + '</button>';
       else if (!folded && !rec.closed && row.kind === 'setup') action = '<button type="button" class="link" id="v2act-' + row.id + '" data-v2-setup="' + c.id + '">' + esc(row.label) + '</button>';
-      else if (!folded && !rec.closed && row.kind === 'synder') action = '<button type="button" class="btn-outlined" id="v2act-' + row.id + '" data-v2-fix="' + row.id + '">Fix</button>';
+      else if (!folded && !rec.closed && row.kind === 'synder') action = '<button type="button" class="btn-outlined" id="v2act-' + row.id + '" data-v2-fix="' + row.id + '">' + (row.reason === 'Not run' ? 'Run' : (row.reason === 'Re-check needed' ? 'Run again' : 'Fix')) + '</button>';
       else if (!folded && !rec.closed && row.kind === 'firm' && !row.done) action = '<button type="button" class="btn-outlined" id="v2act-' + row.id + '" data-v2-done="' + row.id + '">Mark done</button>';
       else if (!rec.closed && row.kind === 'firm' && row.done) action = '<button type="button" class="btn-text" data-v2-undo="' + row.id + '">Undo</button>';
       return '<tr id="v2row-' + row.id + '"><td><div><p class="text-body2">' + esc(row.label) + '</p>' + bits.join('') + '</div></td><td class="text-right">' + action + '</td></tr>';
@@ -5389,7 +5813,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   }
   function renderFirmSettings() {
     return `<div class="flow-narrow content-narrow page-stack">
-      ${pageHeader('Firm settings')}
+      ${pageHeader('Firm settings', '', 'Your firm’s name, ID, tags and month-close checklist.')}
       <div class="box box--white d-flex align-center justify-between gap-16">
         <div>
           <p class="form-label">Firm name</p>
@@ -5401,6 +5825,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
         <div>
           <p class="form-label">Firm ID</p>
           <p class="text-body2">${esc(FIRM.firmId)}</p>
+          <p class="form-hint">Clients who already use Synder can send your firm a request with this ID. You approve it in Clients.</p>
         </div>
         <button type="button" class="btn-icon" id="copyFirmId" aria-label="Copy Firm ID"><span class="material-icons">content_copy</span></button>
       </div>
@@ -5455,7 +5880,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   function renderBringIn() {
     return `<div class="connect-shell">
       <aside class="connect-side"><img class="auth-logo" src="synder-logo.svg" alt="Synder" /></aside>
-      <div class="connect-main"><div class="bring-wrap">${bringChoices()}</div>
+      <div class="connect-main">${emptyClients()}
         <div class="ob-actions"><button type="button" class="btn-outlined" id="bringCancel">Cancel</button></div>
       </div>
     </div>${flowDialogs()}`;
@@ -5593,8 +6018,8 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     $('main').innerHTML = html;
     const m = $('main');
     m.querySelectorAll('[data-see]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openDetails(b.dataset.see); });
-    m.querySelectorAll('[data-goto]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openClient(b.dataset.goto); });
-    m.querySelectorAll('[data-open-synder]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openInSynder(b.dataset.openSynder); });
+    m.querySelectorAll('[data-goto]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); if (newTabClick(e)) return; e.preventDefault(); openClient(b.dataset.goto); });
+    m.querySelectorAll('[data-open-synder]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); if (newTabClick(e)) return; e.preventDefault(); openInSynder(b.dataset.openSynder); });
     m.querySelectorAll('[data-pre-run]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openPreUpload(b.dataset.preRun); });
     m.querySelectorAll('[data-pre-view]').forEach((b) => b.onclick = (e) => { e.stopPropagation(); openPreassessment(b.dataset.preView); });
     bindPreOverlay(m);
@@ -5674,14 +6099,32 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     bind('crumbBack', () => goFirm('clients'));
     bind('addClient', openAddClient);
     bind('emptyBooks', showBooksModal);
+    bind('esAdd', () => startAddClient());
+    bind('esCsv', showCsvModal);
+    bind('hdrCsv', () => { closeMenus(); showCsvModal(); });
+    bind('esAdd2', () => startAddClient());
+    const esName = m.querySelector('#esName');
+    if (esName) {
+      const err = m.querySelector('#esNameErr');
+      const showErr = () => { esName.classList.add('input--error'); if (err) err.hidden = false; };
+      const clearErr = () => { esName.classList.remove('input--error'); if (err) err.hidden = true; };
+      esName.oninput = clearErr;
+      const go = () => { const v = esName.value.trim(); if (!v) { showErr(); esName.focus(); return; } startAddClient(v); };
+      bind('esAddNamed', go);
+      esName.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    }
+    bind('fqOpen', openFirmQuestions);
+    bind('fqDismiss', () => { ob.fqDismissed = true; saveOb(); renderMain(); });
     bind('howWorks', () => openStory());
     bind('emptyCsv', showCsvModal);
     bind('emptyAdd', showAddModal);
+    bind('monImport', showAddModal);
     bind('listImportQbo', () => connectLedger('qbo'));
     bind('listImportXero', () => connectLedger('xero'));
     bind('listAdd', showAddModal);
     bind('listCsv', showCsvModal);
     bind('bannerImport', showBooksModal);
+    bind('bannerAdd', showAddModal);
     bind('bannerDismiss', () => { if (ob) { ob.banner = ''; ob.bannerDismissed = true; saveOb(); } render(); });
     bind('importNoteClose', () => { if (ob) { ob.importNote = 0; ob.importDismissed = true; saveOb(); } render(); });
     m.querySelectorAll('[data-menu]').forEach((b) => b.onclick = (e) => {
@@ -5770,8 +6213,27 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       }
       if (err) err.hidden = true;
       if (zone) zone.classList.remove('is-error');
-      ob.source = 'upload';
-      openPicker();
+      const reader = new FileReader();
+      reader.onload = () => {
+        const names = csvClientNames(String(reader.result || ''));
+        if (!names.length) {
+          if (err) { err.hidden = false; err.textContent = 'No client names found in this file'; }
+          if (zone) zone.classList.add('is-error');
+          return;
+        }
+        const have = new Set(sc().clients.map((c) => (c.name || '').trim().toLowerCase()));
+        const fresh = names.filter((n) => !have.has(n.toLowerCase()));
+        fresh.forEach((n) => sc().clients.push({
+          id: 'u' + Math.random().toString(36).slice(2, 8), name: n, ledger: null, pay: null, books: ['grey', 'Not set up'], month: null,
+          setup: false, license: 'None', setupState: 'Not set up', connected: false, accounting: null, integrations: [], issues: [], syncing: false
+        }));
+        persistDirectory();
+        const modal = $('csvModal'); if (modal) modal.classList.remove('show');
+        goFirm('clients');
+        const skipped = names.length - fresh.length;
+        showKitToast(fresh.length + ' client' + (fresh.length === 1 ? '' : 's') + ' added.' + (skipped ? ' ' + skipped + ' already on your list.' : ''));
+      };
+      reader.readAsText(csvFile);
     });
     bind('oneAdd', () => { closeAddModal(); startAddClient(); });
     bind('oneCancel', closeAddModal);
@@ -6921,21 +7383,22 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     return !!(c && isClient(c.id) && onboardingState(c) === 'started');
   }
   function orgBadge(name, dot) {
-    return '<span class="status ' + orgTone(name) + ' org-badge' + (dot ? ' org-badge-dot' : '') + '" aria-hidden="true">' + esc(initials(name)) + '</span>';
+    return '<span class="av org-badge' + (dot ? ' org-badge-dot' : '') + '" aria-hidden="true">' + esc(initials(name)) + '</span>';
   }
   function item(o, cap, current, action) {
     const sub = isClient(o.id) ? '' : cap;
-    return `<button type="button" class="dropdown-item" data-act="${action}">${orgBadge(o.name, switcherDot(o))}<span class="flex-1"><span class="text-body2 text-truncate">${esc(o.name)}</span>${sub ? `<span class="text-caption d-block">${esc(sub)}</span>` : ''}</span>${current ? '<span class="material-icons">check</span>' : ''}</button>`;
+    /* Claude edit: switcher items are links, so a client opens in a new tab with Cmd/Ctrl+click. */
+    return `<a class="dropdown-item" data-act="${action}" href="${orgHref(o.id)}">${orgBadge(o.name, switcherDot(o))}<span class="flex-1"><span class="text-body2 text-truncate">${esc(o.name)}</span>${sub ? `<span class="text-caption d-block">${esc(sub)}</span>` : ''}</span>${current ? '<span class="material-icons">check</span>' : ''}</a>`;
   }
   function renderPop() {
     const s = sc(); const q = $('popSearch').value.trim().toLowerCase();
     const firm = $('popFirm');
     if (firm) {
-      firm.innerHTML = s.firm ? item(FIRM, '', st.ctx === 'firm', 'firm') : '';
+      firm.innerHTML = s.firm ? `<div class="text-caption pop-section">Firm</div>` + item(FIRM, '', st.ctx === 'firm', 'firm') : '';
     }
     let html = '';
     if (s.firm) {
-      const list = s.clients.filter((c) => !c.pending && !c.fresh && inSwitcher(c) && (!q || c.name.toLowerCase().includes(q)));
+      const list = s.clients.filter((c) => !c.pending && !c.fresh && inSwitcher(c) && (!q || c.name.toLowerCase().includes(q))).sort((x, y) => x.name.localeCompare(y.name));
       if (list.length) {
         html += `<div class="text-caption pop-section">Clients</div>` +
           list.map((c) => item(c, null, st.ctx === 'org' && st.orgId === c.id, 'org:' + c.id)).join('');
@@ -6947,8 +7410,13 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     }
     if (!html && q) html = `<div class="dropdown-item text-body2">Nothing matches.</div>`;
     $('popList').innerHTML = html;
-    $('popFoot').innerHTML = `<button type="button" class="dropdown-item" data-act="createorg"><span class="material-icons">add</span>Add client</button><div class="dropdown-divider"></div><div class="pop-discount"><p class="text-body2">Connect more clients to get a discount.</p></div>`;
-    $('pop').querySelectorAll('[data-act]').forEach((b) => b.onclick = () => act(b.dataset.act));
+    /* Claude edit: the discount line links to Billing and licenses instead of being plain text. */
+    $('popFoot').innerHTML = `<button type="button" class="dropdown-item" data-act="createorg"><span class="material-icons">add</span>Add client</button><div class="dropdown-divider"></div><div class="pop-discount"><p class="text-body2">Connect more clients to get a discount. <a class="link" href="#billing" data-act="billing">See pricing</a></p></div>`;
+    $('pop').querySelectorAll('[data-act]').forEach((b) => b.onclick = (e) => {
+      if (b.tagName === 'A' && newTabClick(e)) { closePop(); return; }
+      e.preventDefault();
+      act(b.dataset.act);
+    });
   }
   function act(a) {
     closePop();
@@ -7234,7 +7702,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   function render() {
     if (mode === 'onboarding') {
       document.body.classList.remove('provider-plain', 'wizard-plain', 'center-stage');
-      renderMode(); renderOb(); return;
+      renderMode(); renderOb(); syncFqOverlay(); return;
     }
     if (st && st.page === 'prelog') st.page = 'preassess';
     if (st && st.page === 'clientconnect' && !isClient(st.clientId)) { st.page = 'clients'; st.clientId = null; }
@@ -7254,6 +7722,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     if (!st || st.page !== 'billing') closeSideSheet();
     renderTrigger(); renderNav(); renderMain(); renderUserMenu();
     renderMode();
+    syncFqOverlay();
     document.body.classList.toggle('provider-plain', !!(st && st.page === 'connect'));
     document.body.classList.toggle('wizard-plain', !!(st && (st.page === 'clientconnect' || st.page === 'bringin')));
     document.body.classList.remove('center-stage');
@@ -7306,10 +7775,15 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     modal.id = 'firmWelcome';
     modal.className = 'modal-bg show';
     modal.innerHTML = `<div class="modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
-      <div class="modal-header" id="welcomeTitle">Welcome to Synder for Firms</div>
+      <div class="modal-header" id="welcomeTitle">Welcome to your firm in Synder</div>
       <div class="modal-body">
         <div class="welcome-visual"><span class="story-icon welcome-mark" aria-hidden="true"><span class="material-icons">waving_hand</span></span></div>
-        <p class="text-body2">A new home for your practice. All your clients are in one place, so you can switch between them quickly. This is just the start: more updates are coming to make your work simpler.</p>
+        <p class="text-body2">We moved your connected clients here. They stay connected, so there's nothing to set up again.</p>
+        <ul class="welcome-list text-body2">
+          <li><b>Clients</b> shows every client and what needs your attention.</li>
+          <li>Switch between your firm and any client from the menu in the top left, or press Ctrl/⌘ K.</li>
+          <li>Click <b>Add client</b> to bring in the rest of your clients.</li>
+        </ul>
       </div>
       <div class="modal-footer"><button type="button" class="btn" id="welcomeOk">Got it</button></div>
     </div>`;
@@ -7481,7 +7955,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   });
   document.querySelectorAll('#clientSeg button').forEach((b) => b.onclick = () => {
     clientVariant = b.dataset.client === 'v2' ? 'v2' : 'v1';
-    try { localStorage.setItem('fcs-client-variant', clientVariant); } catch (e) {}
+    try { localStorage.setItem('fcsc-client-variant', clientVariant); } catch (e) {}
     renderMode();
     if (st && st.page === 'clientdetail') render();
     else writeLocation(location.hash);
@@ -7582,7 +8056,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       const keys = [];
       for (let i = 0; i < store.length; i++) {
         const k = store.key(i);
-        if (k && k.indexOf('v10') !== -1 && k.indexOf('fcs-') === 0) keys.push(k);
+        if (k && k.indexOf('v10') !== -1 && k.indexOf('fcsc-') === 0) keys.push(k);
       }
       keys.forEach((k) => store.removeItem(k));
     };
@@ -7600,6 +8074,38 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     }
   }
   $('protoReset').onclick = resetPrototype;
+  function startFreshFirm(toSignup) {
+    closePop(); closeModal(); closeMenus();
+    clearV10Storage();
+    ob = defaultOb();
+    ob.firmName = 'Northwind Bookkeeping'; ob.userName = 'Ada North'; ob.userEmail = 'ada@northwindbookkeeping.com'; ob.demoPass = 'Bookkeeping1';
+    saveOb();
+    if (toSignup) goOnboarding('signup'); else enterNewFirm();
+  }
+  function syncBarSegs() {
+    document.querySelectorAll('#emptySeg button').forEach((b) => b.classList.toggle('active', b.dataset.empty === emptyVariant));
+    document.querySelectorAll('#qSeg button').forEach((b) => b.classList.toggle('active', b.dataset.q === fqPlacement));
+  }
+  document.querySelectorAll('#emptySeg button').forEach((b) => b.onclick = () => {
+    emptyVariant = b.dataset.empty; try { localStorage.setItem('fcsc-empty', emptyVariant); } catch (e) {}
+    syncBarSegs(); startFreshFirm(false);
+  });
+  document.querySelectorAll('#qSeg button').forEach((b) => b.onclick = () => {
+    fqPlacement = b.dataset.q; try { localStorage.setItem('fcsc-fq', fqPlacement); } catch (e) {}
+    syncBarSegs(); startFreshFirm(fqPlacement === 'signup');
+  });
+  syncBarSegs();
+  /* collapsible sidebar: the choice is kept for the next visit */
+  let sbRail = (() => { try { return localStorage.getItem('fcsc-rail') === '1'; } catch (e) { return false; } })();
+  function applyRail() {
+    document.body.classList.toggle('sb-rail', sbRail);
+    const b = $('sbToggle');
+    const lbl = sbRail ? 'Expand menu' : 'Collapse menu';
+    b.innerHTML = '<span class="mi">' + (sbRail ? 'keyboard_double_arrow_right' : 'keyboard_double_arrow_left') + '</span>';
+    b.setAttribute('aria-label', lbl); b.title = lbl; b.setAttribute('aria-expanded', String(!sbRail));
+  }
+  $('sbToggle').onclick = () => { sbRail = !sbRail; try { localStorage.setItem('fcsc-rail', sbRail ? '1' : '0'); } catch (e) {} closePop(); applyRail(); };
+  applyRail();
 
   /* ───────── Top bar menus ───────── */
   function goTop(page) { closeMenus(); st.page = page; st.clientId = null; save(); render(); }
@@ -7648,7 +8154,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   restoreDirectory();
   writeLocation(location.hash);
   const boot = (location.hash || '#firm').slice(1);
-  if (boot.split('/')[0] === 'onboarding' || (!localStorage.getItem('fcs-ob-v10') && boot.split('/')[0] !== 'firm')) {
+  if (boot.split('/')[0] === 'onboarding' || (!localStorage.getItem('fcsc-ob-v10') && boot.split('/')[0] !== 'firm')) {
     // Prefer explicit hash; otherwise stay on firm workspace for this prototype
   }
   setScenario(boot || 'firm');
