@@ -606,6 +606,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
 .fq-opt{width:100%;border:0;background:none;text-align:left;font:inherit}
 .fq-opt.is-selected{background:var(--color-primary-10)}
 .fq-ms .select-ms-control:focus-visible{outline:none;border-color:var(--color-primary)}
+.fq-firm{display:flex;flex-direction:column;gap:24px;margin-top:24px}
+.fq-firm .form-field{margin:0}
+.fq-firm .input{width:100%}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" />
 </head>
@@ -613,26 +616,6 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   <div class="proto-bar">
     <span class="brand">Firm</span>
     <span class="spacer"></span>
-    <div class="seg" id="modeSeg">
-      <button data-m="new" type="button">New firm</button>
-      <button data-m="existing" type="button">Existing firm</button>
-    </div>
-    <span>Empty</span>
-    <div class="seg" id="emptySeg" aria-label="Empty state for a new firm">
-      <button data-empty="B" type="button">Steps</button>
-      <button data-empty="N" type="button">Name only</button>
-      <button data-empty="C" type="button">Intro</button>
-    </div>
-    <span>Questions</span>
-    <div class="seg" id="qSeg" aria-label="Firm questions on first sign-in">
-      <button data-q="overlay" type="button">Show</button>
-      <button data-q="off" type="button">Skip</button>
-    </div>
-    <span>Details</span>
-    <div class="seg" id="clientSeg" aria-label="Client details">
-      <button data-client="v1" type="button" class="active">Current</button>
-      <button data-client="v2" type="button">Improved</button>
-    </div>
     <button type="button" class="proto-reset" id="protoReset">Reset</button>
   </div>
 
@@ -787,17 +770,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   ];
 
   let mode = 'firm'; // 'onboarding' | 'firm'
-  let clientVariant = 'v1';
-  (function readClientVariant() {
-    const q = new URL(location.href).searchParams.get('client');
-    if (q === 'v1' || q === 'v2') clientVariant = q;
-    else {
-      try {
-        const saved = localStorage.getItem('fcsc-client-variant');
-        if (saved === 'v1' || saved === 'v2') clientVariant = saved;
-      } catch (e) {}
-    }
-  })();
+  const clientVariant = 'v2'; // Client details: the improved version only (Dec 21)
   function writeLocation(hash, push) {
     const url = new URL(location.href);
     url.searchParams.delete('btn');
@@ -976,6 +949,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   }
   function enterNewFirm() {
     ob.variant = 'new';
+    ob.firmCreated = true;
     ob.firmBooks = '';
     ob.directoryReady = true;
     ob.banner = '';
@@ -1013,29 +987,25 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     goOnboarding('login');
     writeLocation('#existing');
   }
-  function finishExistingLogin() {
+  /* One flow (Dec 21): there is no separate existing-firm demo. Log in returns to the firm made in this demo,
+     or starts a new one; Google / marketplace sign-up starts a new firm and asks the firm name with the questions. */
+  function finishExistingLogin(social) {
     if (!ob) ob = defaultOb();
     if (ob.use === 'business' || ob.loginFrom === 'role') {
       showBusinessStop();
       return;
     }
-    ob.variant = 'existing';
-    ob.directoryReady = true;
-    if (!ob.bannerDismissed) ob.banner = 'roster';
-    ob.step = 'done';
-    ob.firmName = 'WLS Labs';
-    ob.firmTouched = true;
-    ob.welcomePending = !ob.welcomeSeen;
-    FIRM.name = 'WLS Labs';
-    SCENARIOS.firm.clients = existingClients();
-    applyOwnOrg();
-    resetLicenseDemo();
-    st = { ctx: 'firm', page: 'clients', orgId: null, clientId: null, recent: [] };
-    save(); saveOb(); persistDirectory();
-    mode = 'firm';
-    document.body.classList.remove('shell-hide');
-    celebrateOnClients = false;
-    goFirm('clients');
+    if (ob.firmCreated) {
+      mode = 'firm';
+      document.body.classList.remove('shell-hide');
+      ob.step = 'done'; saveOb();
+      if (!st || st.ctx !== 'firm') st = { ctx: 'firm', page: 'clients', orgId: null, clientId: null, recent: [] };
+      save();
+      goFirm('clients');
+      return;
+    }
+    if (social) { ob.fqFirm = true; ob.firmName = ''; ob.fqDone = false; }
+    enterNewFirm();
   }
   function showBusinessStop() {
     const old = document.getElementById('bizStop');
@@ -1477,7 +1447,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     });
     document.querySelectorAll('[data-social]').forEach((b) => b.onclick = (e) => {
       e.stopPropagation();
-      finishExistingLogin();
+      finishExistingLogin(true);
     });
     const showDemo = () => {
       let modal = document.getElementById('demoModal');
@@ -4045,9 +4015,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
 
   /* ───────── Empty state for a firm with no clients (Dec 2026): 4 variants, one flow ─────────
      Import from QuickBooks / Xero / CSV is removed; every variant opens the standard client onboarding. */
-  let emptyVariant = (() => { try { const v = localStorage.getItem('fcsc-empty'); return ['B', 'N', 'C'].indexOf(v) >= 0 ? v : 'N'; } catch (e) { return 'N'; } })();
+  const emptyVariant = 'N';
   /* Firm questions are parked (Dec 21 2026): the code stays, nothing shows them */
-  let fqPlacement = (() => { try { return localStorage.getItem('fcsc-fq') === 'off' ? 'off' : 'overlay'; } catch (e) { return 'overlay'; } })();
+  const fqPlacement = 'overlay';
   const ES_STEPS = [
     ['Client name', ''],
     ['Select integrations', 'The client’s accounting company and the platforms they sell and get paid on.'],
@@ -4068,46 +4038,6 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
           </div>
           <div class="alert es-csv-alert"><span class="material-icons" aria-hidden="true">upload_file</span><div class="flex-1"><span class="alert-title">Have a list of clients?</span>Upload a CSV and add them all at once.</div><button type="button" class="btn-outlined" id="esCsv">Upload CSV</button></div>
         </div>
-      </div>`;
-    }
-    if (emptyVariant === 'B') {
-      return `<div class="flow-wide page-stack">
-        ${pageHeader('Clients', '', 'All your firm’s clients. Connect them to Synder and open their organizations.')}
-        <div class="es-steps-wrap">
-          <div class="box box--white es-steps">
-            <div class="es-step is-on">
-              <span class="es-num">1</span>
-              <div class="es-body">
-                <h3 class="text-h2">${ES_STEPS[0][0]}</h3>
-                <div class="es-name-row es-name"><input class="input" id="esName" placeholder="e.g. Maple Street Bakery" aria-label="Client name" /><button type="button" class="btn" id="esAddNamed">Add client</button></div><p class="form-error-msg" id="esNameErr" hidden>Required</p>
-                <div class="alert es-csv-alert"><span class="material-icons" aria-hidden="true">upload_file</span><div class="flex-1"><span class="alert-title">Have a list of clients?</span>Upload a CSV and add them all at once.</div><button type="button" class="btn-outlined" id="esCsv">Upload CSV</button></div>
-              </div>
-            </div>
-            ${ES_STEPS.slice(1).map(([t, d], i) => `<div class="es-step"><span class="es-num">${i + 2}</span><div class="es-body"><h3 class="text-h2">${t}</h3><p class="text-body2 text-secondary">${d}</p></div></div>`).join('')}
-          </div>
-        </div>
-      </div>`;
-    }
-    if (emptyVariant === 'C') {
-      const logo = (n) => `<img src="${KIT_LOGOS}${LOGO_FILES[n] || ''}" alt="" />`;
-      return `<div class="flow-wide page-stack">
-        ${pageHeader('Clients', '', 'All your firm’s clients. Connect them to Synder and open their organizations.')}
-        <div class="es-hero">
-          <div class="es-hero-text">
-            <h2 class="text-h2 es-hero-title">Connect your first client</h2>
-            <p class="text-body2">It takes about 5 minutes. Connect the client’s books and the platforms they sell on, and watch their transactions arrive in Synder.</p>
-            <p class="text-body2">Then fine-tune how Synder records them: sync mode, accounts and rules.</p>
-            <div class="es-hero-actions"><button type="button" class="btn" id="esAdd">Add client</button><a class="link" href="https://synder.com" target="_blank" rel="noopener noreferrer">Learn more</a></div>
-          </div>
-          <div class="es-hero-pic" aria-hidden="true">
-            <div class="es-pic-card">
-              <div class="es-pic-row"><span class="av">MS</span><span class="text-body2">Maple Street Bakery</span><span class="status status-green">Connected</span></div>
-              <div class="es-pic-flow">${logo('Stripe')}${logo('Shopify')}<span class="mi">arrow_forward</span><img src="synder-logo.svg" alt="" class="es-pic-synder" /><span class="mi">arrow_forward</span>${logo('QuickBooks')}</div>
-              <div class="es-pic-nums"><div><span class="text-body2 text-secondary">Imported</span><b>1,240</b></div><div><span class="text-body2 text-secondary">Synced</span><b>1,150</b></div></div>
-            </div>
-          </div>
-        </div>
-        <div class="alert es-csv-alert"><span class="material-icons" aria-hidden="true">upload_file</span><div class="flex-1"><span class="alert-title">Have a list of clients?</span>Upload a CSV and add them all at once.</div><button type="button" class="btn-outlined" id="esCsv">Upload CSV</button></div>
       </div>`;
     }
     return '';
@@ -4209,6 +4139,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       <div class="box box--white fq-overlay-card">
         <h1 class="text-h1" id="fqTitle">Info about your practice</h1>
         <p class="text-body1 text-secondary">We'll use your answers to set Synder up for your firm.</p>
+        ${ob.fqFirm ? `<div class="fq-firm"><div class="form-field"><label class="form-label form-label-required" for="fqFirmName">Firm name</label><input class="input" id="fqFirmName" autocomplete="organization" /><p class="form-error-msg" hidden>Required</p></div><div class="form-field"><label class="form-label" for="fqFirmSite">Firm website</label><input class="input" id="fqFirmSite" type="url" placeholder="https://..." /></div></div>` : ''}
         ${firmQuestionsForm()}
         <div class="fq-overlay-foot"><button type="button" class="btn" id="fqOverlaySave">Continue</button></div>
       </div>`;
@@ -4223,7 +4154,16 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     bindFqMulti(el);
     el.querySelectorAll('.fq-other input').forEach((x) => x.oninput = () => { if (x.value.trim()) { x.classList.remove('input--error'); x.parentElement.querySelector('.form-error-msg').hidden = true; } });
     el.querySelector('#fqOverlaySave').onclick = () => {
-      if (!saveFirmQuestions(el)) { const bad = el.querySelector('.form-error-msg:not([hidden])'); if (bad) (bad.closest('.form-field') || bad).scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      let firmBad = false;
+      const fn = el.querySelector('#fqFirmName');
+      if (fn) { firmBad = !fn.value.trim(); fn.classList.toggle('input--error', firmBad); fn.parentElement.querySelector('.form-error-msg').hidden = !firmBad; }
+      const qOk = saveFirmQuestions(el);
+      if (firmBad && ob.fqDone) { ob.fqDone = false; saveOb(); }
+      if (firmBad || !qOk) { const bad = el.querySelector('.form-error-msg:not([hidden])'); if (bad) (bad.closest('.form-field') || bad).scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      if (fn) {
+        ob.firmName = fn.value.trim(); ob.firmSite = (el.querySelector('#fqFirmSite').value || '').trim(); ob.fqFirm = false; saveOb();
+        FIRM.name = ob.firmName; applyOwnOrg(); renderTrigger(); renderNav();
+      }
       syncFqOverlay();
       celebrateOnClients = true;
       renderMain();
@@ -7490,6 +7430,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   $('scrim').onclick = (e) => { if (e.target === $('scrim')) closeModal(); };
 
   /* ───────── Scenario / mode ───────── */
+  let lastPageKey = '';
   function setScenario(s, fromCta) {
     const raw = String(s || '');
     const parts = raw.split('/');
@@ -7652,7 +7593,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       goFirm('clients');
       return;
     }
-    if (head === 'existing') { enterExisting(); return; }
+    if (head === 'existing') { restartOnboarding(); return; }
     if (head === 'home' || head === 'start') { goOnboarding('home'); return; }
     if (head === 'onboarding') {
       loadOb();
@@ -7690,6 +7631,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     else if (parts[1] && sc().firm && isClient(parts[1])) {
       st.ctx = 'org'; st.orgId = parts[1]; st.clientId = parts[1]; st.page = 'dashboard';
     } else if (parts[1]) {
+      st.ctx = 'firm'; st.page = 'clients'; st.clientId = null; st.orgId = null;
+    } else if (head === 'firm') {
+      /* #firm is the Clients page (also when Back returns to it) */
       st.ctx = 'firm'; st.page = 'clients'; st.clientId = null; st.orgId = null;
     }
     if (fromCta) { st = defaultState(); save(); }
@@ -7751,7 +7695,11 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     else if (st.ctx === 'firm' && (st.page === 'manage' || st.page === 'buylicenses' || st.page === 'buyplans')) h = '#billing/manage' + ((st.manageTab === 'buy' || st.page === 'buylicenses' || st.page === 'buyplans') ? '/buy' : '');
     else if (st.ctx === 'firm' && st.page === 'billing') h = '#billing' + (st.licencesOn ? '/licences' : '');
     else if (st.ctx === 'firm' && st.page === 'client' && st.clientId) h += '/' + st.clientId;
-    writeLocation(h);
+    /* each page is its own history entry, so the browser's Back returns to the previous page (Dec 21) */
+    const pageKey = st.ctx + ':' + st.page + ':' + (st.clientId || st.orgId || st.colleagueId || '') + ':' + (st.page === 'clientconnect' ? (st.connectStep || '') : '');
+    const pushIt = !!lastPageKey && pageKey !== lastPageKey && !location.hash.startsWith('#onboarding');
+    lastPageKey = pageKey;
+    writeLocation(h, pushIt);
     if (celebrateOnClients && ob && ob.variant !== 'existing' && st && st.page === 'clients' && !sc().clients.length) {
       celebrateOnClients = false;
       rainSparkles(maybeAutoStory);
@@ -7949,17 +7897,6 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       if (done) done();
     }, maxDelay + 80);
   }
-  document.querySelectorAll('#modeSeg button').forEach((b) => b.onclick = () => {
-    if (b.dataset.m === 'existing') enterExisting();
-    else restartOnboarding();
-  });
-  document.querySelectorAll('#clientSeg button').forEach((b) => b.onclick = () => {
-    clientVariant = b.dataset.client === 'v2' ? 'v2' : 'v1';
-    try { localStorage.setItem('fcsc-client-variant', clientVariant); } catch (e) {}
-    renderMode();
-    if (st && st.page === 'clientdetail') render();
-    else writeLocation(location.hash);
-  });
   function shiftSharedMonth(dir) {
     let month = closeMonthNum() + dir;
     let year = closeYearNum();
@@ -8064,14 +8001,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     try { drop(sessionStorage); } catch (e) {}
   }
   function resetPrototype() {
-    const variant = (ob && ob.variant === 'existing') ? 'existing' : 'new';
     closePop(); closeModal(); closeMenus();
     clearV10Storage();
-    if (variant === 'existing') {
-      enterExisting();
-    } else {
-      restartOnboarding();
-    }
+    restartOnboarding();
   }
   $('protoReset').onclick = resetPrototype;
   function startFreshFirm(toSignup) {
@@ -8082,19 +8014,6 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     saveOb();
     if (toSignup) goOnboarding('signup'); else enterNewFirm();
   }
-  function syncBarSegs() {
-    document.querySelectorAll('#emptySeg button').forEach((b) => b.classList.toggle('active', b.dataset.empty === emptyVariant));
-    document.querySelectorAll('#qSeg button').forEach((b) => b.classList.toggle('active', b.dataset.q === fqPlacement));
-  }
-  document.querySelectorAll('#emptySeg button').forEach((b) => b.onclick = () => {
-    emptyVariant = b.dataset.empty; try { localStorage.setItem('fcsc-empty', emptyVariant); } catch (e) {}
-    syncBarSegs(); startFreshFirm(false);
-  });
-  document.querySelectorAll('#qSeg button').forEach((b) => b.onclick = () => {
-    fqPlacement = b.dataset.q; try { localStorage.setItem('fcsc-fq', fqPlacement); } catch (e) {}
-    syncBarSegs(); startFreshFirm(fqPlacement === 'signup');
-  });
-  syncBarSegs();
   /* collapsible sidebar: the choice is kept for the next visit */
   let sbRail = (() => { try { return localStorage.getItem('fcsc-rail') === '1'; } catch (e) { return false; } })();
   function applyRail() {
