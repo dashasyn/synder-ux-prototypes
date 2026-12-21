@@ -587,6 +587,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
 .es-csv-alert{background:var(--color-grey-5);color:var(--text-primary);margin:16px 0 0}
 .es-csv-alert > .material-icons{color:var(--text-secondary)}
 .es-body .es-csv-alert{margin-top:16px}
+.es-steps-wrap.es-simple > .es-csv-alert{margin:8px 0 0}
 .es-hero-actions{align-items:center}
 .fq-overlay{position:fixed;inset:var(--proto-bar-h) 0 0 0;z-index:1500;background:var(--color-grey-5);overflow:auto;display:flex;flex-direction:column;align-items:center;padding:24px 32px 40px}
 .fq-overlay-logo{align-self:flex-start;height:32px}
@@ -1004,7 +1005,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       goFirm('clients');
       return;
     }
-    if (social) { ob.fqFirm = true; ob.firmName = ''; ob.fqDone = false; }
+    if (social) { ob.fqFirm = true; ob.firmName = ''; ob.firmSite = ''; ob.fqDone = false; }
     enterNewFirm();
   }
   function showBusinessStop() {
@@ -4139,7 +4140,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       <div class="box box--white fq-overlay-card">
         <h1 class="text-h1" id="fqTitle">Info about your practice</h1>
         <p class="text-body1 text-secondary">We'll use your answers to set Synder up for your firm.</p>
-        ${ob.fqFirm ? `<div class="fq-firm"><div class="form-field"><label class="form-label form-label-required" for="fqFirmName">Firm name</label><input class="input" id="fqFirmName" autocomplete="organization" /><p class="form-error-msg" hidden>Required</p></div><div class="form-field"><label class="form-label" for="fqFirmSite">Firm website</label><input class="input" id="fqFirmSite" type="url" placeholder="https://..." /></div></div>` : ''}
+        <div class="fq-firm"><div class="form-field"><label class="form-label form-label-required" for="fqFirmName">Firm name</label><input class="input" id="fqFirmName" autocomplete="organization" value="${esc(ob.firmName || '')}" /><p class="form-error-msg" hidden>Required</p></div><div class="form-field"><label class="form-label" for="fqFirmSite">Firm website</label><input class="input" id="fqFirmSite" type="url" placeholder="https://..." value="${esc(ob.firmSite || '')}" /></div></div>
         ${firmQuestionsForm()}
         <div class="fq-overlay-foot"><button type="button" class="btn" id="fqOverlaySave">Continue</button></div>
       </div>`;
