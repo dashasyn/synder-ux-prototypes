@@ -610,6 +610,24 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
 .fq-firm{display:flex;flex-direction:column;gap:24px;margin-top:24px}
 .fq-firm .form-field{margin:0}
 .fq-firm .input{width:100%}
+.es-three{max-width:760px;width:100%;gap:0}
+.box.es-import{display:block;position:relative;padding:32px;background:var(--color-primary-10);border:1px solid var(--color-primary)}
+.es-import-tag{position:absolute;top:32px;right:32px}
+.es-providers{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.es-provider{display:flex;align-items:center;gap:16px;padding:16px;background:#fff;border:1px solid var(--border-default);border-radius:4px;cursor:pointer;text-align:left;font:inherit;color:var(--text-primary)}
+.es-provider:hover{border-color:var(--color-primary)}
+.es-provider:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+.es-provider .provider-logo,.es-provider img,.es-provider svg{flex:none}
+.es-provider-text{display:flex;flex-direction:column;flex:1}
+.es-provider > .material-icons{color:var(--text-secondary)}
+.es-or{margin:24px 0 8px}
+.es-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.box.es-small{display:flex;flex-direction:column;padding:24px}
+.es-small-title{margin:0 0 12px}
+.es-small-sub{margin:0 0 16px;flex:1}
+.es-small .es-name{margin:0}
+.es-small-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:8px}
+.es-small-btn .material-icons{font-size:20px}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" />
 </head>
@@ -1043,6 +1061,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     }
     persistDirectory();
     goFirm('clients');
+    if (fresh.length) showKitToast(fresh.length + ' client' + (fresh.length === 1 ? '' : 's') + ' imported!');
   }
 
   function renderMode() {
@@ -3880,6 +3899,15 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       if (c.syncing && !syncArmed[c.id]) syncArmed[c.id] = setTimeout(() => { delete syncArmed[c.id]; settleSync(c.id); }, 1600);
     });
   }
+  /* Import: the provider's sign-in and consent screen, then 'Choose clients to import' */
+  function startImport(src) {
+    if (!ob) ob = defaultOb();
+    ob.source = src === 'xero' ? 'xero' : 'qbo';
+    ob.selected = ob.selected || {};
+    connectLoading = false;
+    saveOb();
+    goFirm('connect');
+  }
   function connectLedger(src) {
     closeBooks();
     if (!ob) return;
@@ -4026,7 +4054,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   }
 
   /* ───────── Empty state for a firm with no clients (Dec 2026): 4 variants, one flow ─────────
-     Import from QuickBooks / Xero / CSV is removed; every variant opens the standard client onboarding. */
+     Dec 22: import from QuickBooks Online / Xero is back as the lead option; by name and CSV sit below it. */
   const emptyVariant = 'N';
   /* Firm questions are parked (Dec 21 2026): the code stays, nothing shows them */
   const fqPlacement = 'overlay';
@@ -4037,18 +4065,32 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
   ];
   function emptyClients() {
     if (emptyVariant === 'N') {
-      /* Name only: the Steps variant without the steps — one field and Add client */
+      /* Dec 22: 3 ways to add clients. Import from QuickBooks Online / Xero leads; by name and CSV sit below, smaller. */
       return `<div class="flow-wide page-stack">
         ${pageHeader('Clients', '', 'All your firm’s clients. Connect them to Synder and open their organizations.')}
-        <div class="es-steps-wrap es-simple">
-          <div class="box box--white es-simple-box">
-            <h2 class="text-h2 es-box-title">Add your first client</h2>
-            <p class="text-body2 text-secondary es-box-sub">Start with the client’s name. We’ll guide you through the rest.</p>
-            <div class="form-field es-name"><label class="form-label form-label-required" for="esName">Client name</label>
-              <div class="es-name-row"><input class="input" id="esName" placeholder="e.g. Maple Street Bakery" /><button type="button" class="btn" id="esAddNamed">Add client</button></div><p class="form-error-msg" id="esNameErr" hidden>Required</p>
+        <div class="es-steps-wrap es-three">
+          <section class="box es-import" aria-labelledby="esImpTitle">
+            <h2 class="text-h2 es-box-title" id="esImpTitle">Import your clients from QuickBooks Online or Xero</h2>
+            <p class="text-body2 text-secondary es-box-sub">Sign in with your accountant account and choose which clients to add. We only copy their names.</p>
+            <div class="es-providers">
+              <button type="button" class="es-provider" id="esImpQbo">${brandMark('QuickBooks', 32)}<span class="es-provider-text"><span class="text-subtitle2">QuickBooks Online</span><span class="text-body2 text-secondary">Import your client list</span></span><span class="material-icons" aria-hidden="true">chevron_right</span></button>
+              <button type="button" class="es-provider" id="esImpXero">${brandMark('Xero', 32)}<span class="es-provider-text"><span class="text-subtitle2">Xero</span><span class="text-body2 text-secondary">Import your client list</span></span><span class="material-icons" aria-hidden="true">chevron_right</span></button>
+            </div>
+          </section>
+          <p class="text-body2 text-secondary es-or">Or add clients yourself</p>
+          <div class="es-two">
+            <div class="box box--white es-small">
+              <h3 class="text-subtitle1 es-small-title">Add a client by name</h3>
+              <div class="form-field es-name"><label class="form-label form-label-required" for="esName">Client name</label>
+                <div class="es-name-row"><input class="input" id="esName" placeholder="e.g. Maple Street Bakery" /><button type="button" class="btn-outlined" id="esAddNamed">Add client</button></div><p class="form-error-msg" id="esNameErr" hidden>Required</p>
+              </div>
+            </div>
+            <div class="box box--white es-small">
+              <h3 class="text-subtitle1 es-small-title">Upload a CSV</h3>
+              <p class="text-body2 text-secondary es-small-sub">Add a list of client names at once. One name per row.</p>
+              <button type="button" class="btn-outlined es-small-btn" id="esCsv"><span class="material-icons" aria-hidden="true">upload_file</span>Upload CSV</button>
             </div>
           </div>
-          <div class="alert es-csv-alert"><span class="material-icons" aria-hidden="true">upload_file</span><div class="flex-1"><span class="alert-title">Have a list of clients?</span>Upload a CSV and add them all at once.</div><button type="button" class="btn-outlined" id="esCsv">Upload CSV</button></div>
         </div>
       </div>`;
     }
@@ -4284,7 +4326,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       </tr>`;
     }).join('');
     return `<div class="flow-wide page-stack">
-      ${pageHeader('Clients', `<button type="button" class="btn" id="listAdd">Add client</button><div class="row-menu"><button type="button" class="btn-icon btn-dots" data-menu="clientsHead" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><span class="material-icons">more_horiz</span></button><div class="dropdown-menu" id="rowmenu-clientsHead" role="menu"><button type="button" class="dropdown-item" id="hdrCsv" role="menuitem">Upload CSV</button></div></div>`, 'All your firm’s clients. Connect them to Synder and open their organizations.')}
+      ${pageHeader('Clients', `<button type="button" class="btn" id="listAdd">Add client</button><div class="row-menu"><button type="button" class="btn-icon btn-dots" data-menu="clientsHead" aria-label="More actions" aria-haspopup="menu" aria-expanded="false"><span class="material-icons">more_horiz</span></button><div class="dropdown-menu" id="rowmenu-clientsHead" role="menu"><button type="button" class="dropdown-item" id="hdrImpQbo" role="menuitem">Import from QuickBooks Online</button><button type="button" class="dropdown-item" id="hdrImpXero" role="menuitem">Import from Xero</button><button type="button" class="dropdown-item" id="hdrCsv" role="menuitem">Upload CSV</button></div></div>`, 'All your firm’s clients. Connect them to Synder and open their organizations.')}
       ${banner}
       <div class="toolbar">
         <input type="search" class="input-search" id="clientSearch" placeholder="Search by client name" value="${esc(st._q || '')}" />
@@ -6055,6 +6097,10 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     bind('emptyBooks', showBooksModal);
     bind('esAdd', () => startAddClient());
     bind('esCsv', showCsvModal);
+    bind('esImpQbo', () => startImport('qbo'));
+    bind('esImpXero', () => startImport('xero'));
+    bind('hdrImpQbo', () => { closeMenus(); startImport('qbo'); });
+    bind('hdrImpXero', () => { closeMenus(); startImport('xero'); });
     bind('hdrCsv', () => { closeMenus(); showCsvModal(); });
     bind('esAdd2', () => startAddClient());
     const esName = m.querySelector('#esName');
