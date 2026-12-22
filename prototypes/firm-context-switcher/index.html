@@ -611,7 +611,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
 .fq-firm .form-field{margin:0}
 .fq-firm .input{width:100%}
 .es-three{max-width:760px;width:100%;gap:0}
-.box.es-import{display:block;position:relative;padding:32px;background:var(--color-primary-10);border:1px solid var(--color-primary)}
+.box.es-import{display:block;position:relative;padding:32px;background:var(--color-grey-5);border:1px solid var(--border-default)}
 .es-import-tag{position:absolute;top:32px;right:32px}
 .es-providers{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .es-provider{display:flex;align-items:center;gap:16px;padding:16px;background:#fff;border:1px solid var(--border-default);border-radius:4px;cursor:pointer;text-align:left;font:inherit;color:var(--text-primary)}
@@ -622,9 +622,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
 .es-provider > .material-icons{color:var(--text-secondary)}
 .es-or{margin:24px 0 8px}
 .es-two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.box.es-small{display:flex;flex-direction:column;padding:24px}
-.es-small-title{margin:0 0 12px}
-.es-small-sub{margin:0 0 16px;flex:1}
+.box.es-small{display:flex;flex-direction:column;padding:16px}
+.es-small-title{margin:0 0 4px}
+.es-small-sub{margin:0 0 12px;flex:1}
 .es-small .es-name{margin:0}
 .es-small-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:8px}
 .es-small-btn .material-icons{font-size:20px}
@@ -4080,15 +4080,14 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
           <p class="text-body2 text-secondary es-or">Or add clients yourself</p>
           <div class="es-two">
             <div class="box box--white es-small">
-              <h3 class="text-subtitle1 es-small-title">Add a client by name</h3>
-              <div class="form-field es-name"><label class="form-label form-label-required" for="esName">Client name</label>
-                <div class="es-name-row"><input class="input" id="esName" placeholder="e.g. Maple Street Bakery" /><button type="button" class="btn-outlined" id="esAddNamed">Add client</button></div><p class="form-error-msg" id="esNameErr" hidden>Required</p>
-              </div>
+              <h3 class="text-subtitle2 es-small-title">Add a client</h3>
+              <p class="text-body2 text-secondary es-small-sub">Add one client and connect it step by step.</p>
+              <button type="button" class="btn-outlined es-small-btn" id="esAdd">Add client</button>
             </div>
             <div class="box box--white es-small">
-              <h3 class="text-subtitle1 es-small-title">Upload a CSV</h3>
-              <p class="text-body2 text-secondary es-small-sub">Add a list of client names at once. One name per row.</p>
-              <button type="button" class="btn-outlined es-small-btn" id="esCsv"><span class="material-icons" aria-hidden="true">upload_file</span>Upload CSV</button>
+              <h3 class="text-subtitle2 es-small-title">Upload a CSV</h3>
+              <p class="text-body2 text-secondary es-small-sub">Add a list of client names at once.</p>
+              <button type="button" class="btn-outlined es-small-btn" id="esCsv">Upload CSV</button>
             </div>
           </div>
         </div>
@@ -4148,7 +4147,8 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     });
     if (!root._fqDoc) { root._fqDoc = true; document.addEventListener('mousedown', (e) => { if (!e.target.closest || !e.target.closest('.fq-ms')) closeAll(); }); }
   }
-  function saveFirmQuestions(root) {
+  /* lenient: the prototype lets Continue pass with empty answers so testing is quick; the asterisks show what production requires */
+  function saveFirmQuestions(root, lenient) {
     const answers = {}; let bad = false;
     FQ.forEach((q) => {
       if (q.multi) {
@@ -4170,7 +4170,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
         answers[q.id] = val;
       }
     });
-    if (bad) return false;
+    if (bad && !lenient) return false;
     ob.fq = answers; ob.fqDone = true; saveOb();
     return true;
   }
@@ -4208,16 +4208,10 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     bindFqMulti(el);
     el.querySelectorAll('.fq-other input').forEach((x) => x.oninput = () => { if (x.value.trim()) { x.classList.remove('input--error'); x.parentElement.querySelector('.form-error-msg').hidden = true; } });
     el.querySelector('#fqOverlaySave').onclick = () => {
-      let firmBad = false;
       const fn = el.querySelector('#fqFirmName');
-      if (fn) { firmBad = !fn.value.trim(); fn.classList.toggle('input--error', firmBad); fn.parentElement.querySelector('.form-error-msg').hidden = !firmBad; }
-      const fw = el.querySelector('#fqFirmSite');
-      if (fw) { const prob = firmWebsiteProblem(fw.value); const em = fw.parentElement.querySelector('.form-error-msg'); em.textContent = prob || 'Required'; em.hidden = !prob; fw.classList.toggle('input--error', !!prob); if (prob) firmBad = true; }
-      const qOk = saveFirmQuestions(el);
-      if (firmBad && ob.fqDone) { ob.fqDone = false; saveOb(); }
-      if (firmBad || !qOk) { const bad = el.querySelector('.form-error-msg:not([hidden])'); if (bad) (bad.closest('.form-field') || bad).scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+      saveFirmQuestions(el, true);
       if (fn) {
-        ob.firmName = fn.value.trim(); ob.firmSite = (el.querySelector('#fqFirmSite').value || '').trim(); ob.fqFirm = false; saveOb();
+        ob.firmName = fn.value.trim() || ob.firmName || 'Your firm'; ob.firmSite = (el.querySelector('#fqFirmSite').value || '').trim(); ob.fqFirm = false; saveOb();
         FIRM.name = ob.firmName; applyOwnOrg(); renderTrigger(); renderNav();
       }
       syncFqOverlay();
