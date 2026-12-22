@@ -590,7 +590,8 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
 .es-steps-wrap.es-simple > .es-csv-alert{margin:8px 0 0}
 .es-hero-actions{align-items:center}
 .fq-overlay{position:fixed;inset:var(--proto-bar-h) 0 0 0;z-index:1500;background:var(--color-grey-5);overflow:auto;display:flex;flex-direction:column;align-items:center;padding:24px 32px 40px}
-.fq-overlay-logo{align-self:flex-start;height:32px}
+.fq-overlay-top{align-self:stretch;display:flex;align-items:center;justify-content:space-between}
+.fq-overlay-logo{height:32px}
 .fq-overlay-card{width:600px;max-width:100%;margin-top:24px;padding:32px;display:block}
 .fq-overlay-card .text-h1{margin:0 0 4px}
 .fq-overlay-foot{display:flex;justify-content:flex-end;margin-top:24px}
@@ -4228,7 +4229,7 @@ body.provider-plain .p-main { padding: 0; display: block; }
     el = document.createElement('div');
     el.id = 'fqOverlay'; el.className = 'fq-overlay';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'fqTitle');
-    el.innerHTML = `<img class="fq-overlay-logo" src="synder-logo.svg" alt="Synder" />
+    el.innerHTML = `<div class="fq-overlay-top"><img class="fq-overlay-logo" src="synder-logo.svg" alt="Synder" /><button type="button" class="link" id="fqLogout">Log out</button></div>
       <div class="box box--white fq-overlay-card">
         <h1 class="text-h1" id="fqTitle">Info about your practice</h1>
         <p class="text-body1 text-secondary">We'll use your answers to set Synder up for your firm.</p>
@@ -4246,6 +4247,7 @@ body.provider-plain .p-main { padding: 0; display: block; }
     });
     bindFqMulti(el);
     el.querySelectorAll('.fq-other input').forEach((x) => x.oninput = () => { if (x.value.trim()) { x.classList.remove('input--error'); x.parentElement.querySelector('.form-error-msg').hidden = true; } });
+    el.querySelector('#fqLogout').onclick = () => { el.remove(); others.forEach((x) => x.inert = false); restartOnboarding(); syncFqOverlay(); };
     el.querySelector('#fqOverlaySave').onclick = () => {
       const fn = el.querySelector('#fqFirmName');
       saveFirmQuestions(el, true);
