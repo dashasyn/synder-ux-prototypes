@@ -628,6 +628,20 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
 .es-small .es-name{margin:0}
 .es-small-btn{align-self:flex-start;display:inline-flex;align-items:center;gap:8px}
 .es-small-btn .material-icons{font-size:20px}
+/* Dec 22: as production onboarding (core OnboardingContainer): no app header or sidebar, a 440px #F3F7FF column with the logo and Log out, close (X) at top right 24px */
+body.wizard-plain .p-side, body.wizard-plain .topbar, body.provider-plain .p-side, body.provider-plain .topbar { display: none !important; }
+body.wizard-plain .p-col, body.provider-plain .p-col { width: 100%; }
+.connect-side { width: 440px; padding: 40px 48px; background: #F3F7FF; display: flex; flex-direction: column; justify-content: space-between; }
+.connect-logo { width: 140px; height: auto; }
+.connect-logout { align-self: flex-start; }
+.connect-main { padding: 40px 64px; }
+.connect-close { position: absolute; top: 24px; right: 24px; }
+.provider-page { min-height: calc(100vh - var(--proto-bar-h)); width: 100%; background: var(--color-grey-5); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; }
+.provider-note { margin: 0 0 16px; color: var(--text-secondary); font-size: 14px; }
+.provider-card { width: 480px; max-width: 100%; background: #fff; border: 1px solid var(--border-default); border-radius: 4px; padding: 40px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.provider-card h1, .provider-card p { margin: 0; }
+.provider-actions { display: flex; gap: 8px; justify-content: flex-end; width: 100%; margin-top: 12px; }
+body.provider-plain .p-main { padding: 0; display: block; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" />
 </head>
@@ -1061,7 +1075,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     }
     persistDirectory();
     goFirm('clients');
-    if (fresh.length) showKitToast(fresh.length + ' client' + (fresh.length === 1 ? '' : 's') + ' imported!');
+    if (fresh.length) showKitToast(fresh.length + ' client' + (fresh.length === 1 ? '' : 's') + ' imported.'); // production copy
   }
 
   function renderMode() {
@@ -3916,19 +3930,25 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     saveOb();
     openPicker();
   }
+  /* Production (FirmPortal): Import sends startClientImport and moves this tab to the provider's own sign-in and
+     consent page (authorizationUrl). Coming back to Clients with import=success opens 'Choose clients to import'.
+     This screen stands in for that provider page: none of Synder's chrome. */
   function renderConnect() {
     const xero = ob && ob.source === 'xero';
-    const logo = brandMark(xero ? 'Xero' : 'QuickBooks', 40);
-    const title = xero ? 'Synder wants to connect to your Xero organisation' : 'Synder wants to connect to your QuickBooks company';
-    const field = xero ? 'Organisation' : 'Company';
-    const go = xero ? 'Allow access' : 'Connect';
-    return `<div class="flow-narrow provider-card">
-      ${logo}
-      <h1 class="text-h1">${title}</h1>
-      <div class="form-field"><label class="form-label" for="companyPick">${field}</label>
-        <select class="select" id="companyPick"><option selected>${esc(FIRM.name || 'Your firm')}</option></select>
+    const who = (ob && ob.email) || 'ada@northwindbookkeeping.com';
+    const title = xero ? 'Allow Synder to access your Xero practice?' : 'Connect Synder to QuickBooks Online Accountant';
+    const body = xero
+      ? 'Synder will be able to see the list of clients in your Xero practice. You choose which ones to import.'
+      : 'Synder will be able to see the list of clients in your QuickBooks Online Accountant firm. You choose which ones to import.';
+    return `<div class="provider-page">
+      <p class="provider-note">The ${xero ? 'Xero' : 'QuickBooks'} sign-in page (prototype stand-in)</p>
+      <div class="provider-card">
+        ${brandMark(xero ? 'Xero' : 'QuickBooks', 48)}
+        <h1 class="text-h2">${title}</h1>
+        <p class="text-body2 text-secondary">${body}</p>
+        <p class="text-body2">Signed in as <b>${esc(who)}</b></p>
+        <div class="provider-actions"><button type="button" class="btn-outlined" id="connectCancel">Cancel</button><button type="button" class="btn" id="connectGo">${xero ? 'Allow access' : 'Connect'}</button></div>
       </div>
-      <div class="ob-actions"><button type="button" class="btn" id="connectGo">${go}</button><button type="button" class="btn-outlined" id="connectCancel">Cancel</button></div>
     </div>`;
   }
   function integTile(group, name) {
@@ -3969,7 +3989,7 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
       body = `<div class="connect-copy"><h1 class="text-h1">Provide your client's basic info</h1>
         <p class="text-body1">This sets how Synder works for this client.</p></div>
         <div class="form-field"><label class="form-label form-label-required" for="ccName">Client name</label><input class="input" id="ccName" value="${esc(c.name)}" /></div>
-        <div class="form-field"><label class="form-label" for="ccSite">Client website</label><input class="input" id="ccSite" value="${esc(site)}" /></div>
+        <div class="form-field"><label class="form-label" for="ccSite">Client website</label><input class="input" id="ccSite" placeholder="clientwebsite.com" value="${(c.name || '').trim() ? esc(site) : ''}" /></div>
         <div class="connect-pair">
           <div class="form-field"><label class="form-label form-label-required" for="ccZone">Time zone</label><select class="select" id="ccZone"><option selected>Eastern Time (New York)</option></select></div>
           <div class="form-field"><label class="form-label form-label-required" for="ccCountry">Country</label><select class="select" id="ccCountry"><option selected>United States</option></select></div>
@@ -3979,8 +3999,9 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
         <div class="ob-actions"><button type="button" class="btn-outlined" id="connectLeave">Cancel</button><button type="button" class="btn" id="connectNext">Next step</button></div>`;
     }
     return `<div class="connect-shell">
-      <aside class="connect-side"><img class="auth-logo" src="synder-logo.svg" alt="Synder" /></aside>
+      <aside class="connect-side"><img class="connect-logo" src="synder-logo.svg" alt="Synder" /><button type="button" class="link connect-logout" id="connectLogout">Log out</button></aside>
       <div class="connect-main">
+        <button type="button" class="btn-icon connect-close" id="connectClose" aria-label="Close"><span class="material-icons">close</span></button>
         <div class="connect-form">${tabHtml}${body}</div>
       </div>
     </div>`;
@@ -3998,18 +4019,19 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     const q = (ob.q || '').toLowerCase();
     const list = IMPORT_POOL.filter((c) => (!q || c.name.toLowerCase().includes(q)) && (!ob.pickNewOnly || !alreadyInFirm(c)));
     const n = IMPORT_POOL.filter((c) => ob.selected[c.id] === true && !alreadyInFirm(c)).length;
+    const firstImport = !sc().clients.some((c) => !c.fresh);
     return `<div class="modal-bg show" id="pickModal">
       <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
         <div class="modal-header" id="pickTitle">Choose clients to import</div>
         <div class="modal-body">
           <div class="toolbar"><input type="search" class="input-search" id="obSearch" placeholder="Search clients" value="${esc(ob.q || '')}" aria-label="Search clients" /></div>
-          <label class="checkbox-wrap"><input class="checkbox" type="checkbox" id="pickNewOnly"${ob.pickNewOnly ? ' checked' : ''}> Show only not imported clients</label>
+          ${firstImport ? '' : `<label class="checkbox-wrap"><input class="checkbox" type="checkbox" id="pickNewOnly"${ob.pickNewOnly ? ' checked' : ''}> Show only not imported clients</label>`}
           <div class="table-wrap table-wrap--scroll pick-scroll"><table class="synder-table table--lg">
-            <thead><tr><th class="col-check"><input class="checkbox" type="checkbox" id="obAll" aria-label="Select all names" /></th><th>Client</th><th>Status</th></tr></thead>
+            <thead><tr><th class="col-check"><input class="checkbox" type="checkbox" id="obAll" aria-label="Select all names" /></th><th>Client</th>${firstImport ? '' : '<th>Status</th>'}</tr></thead>
             <tbody>${list.map((c) => {
               const have = alreadyInFirm(c);
               return `<tr><td class="col-check"><input class="checkbox" type="checkbox" data-cid="${c.id}" data-have="${have ? '1' : '0'}" aria-label="${esc(c.name)}"${have ? '' : (ob.selected[c.id] === true ? ' checked' : '')} /></td>
-              <td><span class="text-body2">${esc(c.name)}</span></td><td>${have ? '<span class="status status-grey">Already imported</span>' : ''}</td></tr>`;
+              <td><span class="text-body2">${esc(c.name)}</span></td>${firstImport ? '' : `<td>${have ? '<span class="status status-grey">Already imported</span>' : ''}</td>`}</tr>`;
             }).join('') || '<tr><td colspan="3" class="text-body2">No matches.</td></tr>'}</tbody>
           </table></div>
           <p class="form-error-msg" id="pickError" hidden>Choose at least one client</p>
@@ -6133,6 +6155,8 @@ img.integration-logo.logo-lg { width: 40px; height: 40px; }
     bind('connectCancel', () => { connectLoading = false; goFirm('clients'); });
     bind('connectX', cancelConnect);
     bind('connectLeave', cancelConnect);
+    bind('connectClose', cancelConnect);
+    bind('connectLogout', () => { cancelConnect(); restartOnboarding(); });
     bind('backClients', () => goFirm('clients'));
     bind('detailGo', () => { if (st.clientId) openClient(st.clientId); });
     bind('bringCancel', () => goFirm('clients'));
