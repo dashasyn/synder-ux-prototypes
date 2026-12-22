@@ -2858,7 +2858,7 @@ body.provider-plain .p-main { padding: 0; display: block; }
   function normName(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ''); }
   function alreadyInFirm(entry) {
     const n = normName(entry && entry.name);
-    return sc().clients.some((c) => c.id === entry.id || normName(c.name) === n);
+    return sc().clients.some((c) => !c.fresh && (c.id === entry.id || normName(c.name) === n));
   }
   const HEALTH_EXTRA = [
     'Duplicate sales', 'Missing payouts', 'Unmatched fees', 'Open refunds',
@@ -4012,8 +4012,19 @@ body.provider-plain .p-main { padding: 0; display: block; }
       </div>
     </div>`;
   }
+  /* As production (FirmPortal useProcessClientImportReturn): an empty firm gets InitialClientsProviderImportModal;
+     a firm with clients and no new names gets only the toast 'No new clients found in QuickBooks.' / '…in Xero.';
+     otherwise ClientsProviderImportModal. Every new client starts selected. */
   function openPicker() {
     if (!ob) return;
+    const provider = ob.source === 'xero' ? 'Xero' : 'QuickBooks';
+    const hasClients = sc().clients.some((c) => !c.fresh);
+    if (hasClients && !IMPORT_POOL.some((c) => !alreadyInFirm(c))) {
+      ob.picker = false; saveOb();
+      goFirm('clients');
+      showKitToast('No new clients found in ' + provider + '.');
+      return;
+    }
     IMPORT_POOL.forEach((c) => { ob.selected[c.id] = !alreadyInFirm(c); });
     ob.q = '';
     ob.picker = true;
@@ -4036,14 +4047,14 @@ body.provider-plain .p-main { padding: 0; display: block; }
             <thead><tr><th class="col-check"><input class="checkbox" type="checkbox" id="obAll" aria-label="Select all names" /></th><th>Client</th>${firstImport ? '' : '<th>Status</th>'}</tr></thead>
             <tbody>${list.map((c) => {
               const have = alreadyInFirm(c);
-              return `<tr><td class="col-check"><input class="checkbox" type="checkbox" data-cid="${c.id}" data-have="${have ? '1' : '0'}" aria-label="${esc(c.name)}"${have ? '' : (ob.selected[c.id] === true ? ' checked' : '')} /></td>
+              return `<tr><td class="col-check">${have ? '' : `<input class="checkbox" type="checkbox" data-cid="${c.id}" data-have="0" aria-label="${esc(c.name)}"${ob.selected[c.id] === true ? ' checked' : ''} />`}</td>
               <td><span class="text-body2">${esc(c.name)}</span></td>${firstImport ? '' : `<td>${have ? '<span class="status status-grey">Already imported</span>' : ''}</td>`}</tr>`;
             }).join('') || '<tr><td colspan="3" class="text-body2">No matches.</td></tr>'}</tbody>
           </table></div>
           <p class="form-error-msg" id="pickError" hidden>Choose at least one client</p>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn-outlined" id="reviewCancel">Cancel</button><button type="button" class="btn" id="obAdd">${n > 0 ? `Import ${n} client${n === 1 ? '' : 's'}` : 'Import clients'}</button>
+          <button type="button" class="btn-outlined" id="reviewCancel">Cancel</button><button type="button" class="btn" id="obAdd"${IMPORT_POOL.some((c) => !alreadyInFirm(c)) ? '' : ' disabled'}>${n > 0 ? `Import ${n} client${n === 1 ? '' : 's'}` : 'Import clients'}</button>
         </div>
       </div>
     </div>`;
@@ -5975,7 +5986,7 @@ body.provider-plain .p-main { padding: 0; display: block; }
       all.indeterminate = picked > 0 && picked < rows.length;
       all.onchange = () => {
         const query = (ob.q || '').toLowerCase();
-        IMPORT_POOL.filter((c) => !query || c.name.toLowerCase().includes(query)).forEach((c) => { if (!alreadyInFirm(c)) ob.selected[c.id] = all.checked; });
+        IMPORT_POOL.filter((c) => (!query || c.name.toLowerCase().includes(query)) && (!ob.pickNewOnly || !alreadyInFirm(c))).forEach((c) => { if (!alreadyInFirm(c)) ob.selected[c.id] = all.checked; });
         saveOb();
         renderMain();
       };
