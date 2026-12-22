@@ -642,6 +642,12 @@ body.wizard-plain .p-col, body.provider-plain .p-col { width: 100%; }
 .provider-card h1, .provider-card p { margin: 0; }
 .provider-actions { display: flex; gap: 8px; justify-content: flex-end; width: 100%; margin-top: 12px; }
 body.provider-plain .p-main { padding: 0; display: block; }
+/* import list: header stays on top while scrolling; select-all lines up with the row checkboxes */
+.pick-scroll thead th { position: sticky; top: 0; z-index: 1; box-shadow: inset 0 -1px 0 var(--border-default); }
+.pick-scroll th.col-check, .pick-scroll td.col-check { width: 44px; padding: 0 0 0 12px; text-align: left; vertical-align: middle; }
+.pick-scroll .col-check input { display: block; margin: 0; }
+#rowmenu-clientsHead { min-width: max-content; }
+#rowmenu-clientsHead .dropdown-item { white-space: nowrap; }
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" />
 </head>
